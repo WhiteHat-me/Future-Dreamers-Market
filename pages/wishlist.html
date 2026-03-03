@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>My Wishlist — FD Market</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script src="../js/config.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Inter', sans-serif; background: #FAFAFA; color: #1F2937; max-width: 480px; margin: 0 auto; padding-bottom: 80px; min-height: 100dvh; }
+
+    header {
+      position: sticky; top: 0; z-index: 10;
+      background: rgba(250,250,250,0.92); backdrop-filter: blur(12px);
+      border-bottom: 1px solid #E5E7EB;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 20px; height: 56px;
+    }
+    .icon-btn { width: 40px; height: 40px; border-radius: 50%; border: none; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #374151; transition: background 0.15s; }
+    .icon-btn:hover { background: #F3F4F6; }
+    header h1 { font-size: 16px; font-weight: 600; }
+
+    main { padding: 20px 20px 80px; }
+
+    /* GRID */
+    .wishlist-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+    .wish-card {
+      background: white; border: 1px solid #E5E7EB; border-radius: 16px;
+      overflow: hidden; position: relative; transition: box-shadow 0.2s;
+    }
+    .wish-card:hover { box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+
+    .wish-img-wrap { position: relative; }
+    .wish-img {
+      width: 100%; aspect-ratio: 1; object-fit: cover; display: block;
+      background: #F3F4F6;
+    }
+    .remove-wish {
+      position: absolute; top: 8px; right: 8px;
+      width: 30px; height: 30px; border-radius: 50%;
+      background: rgba(255,255,255,0.9); border: none; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      color: #EF4444; transition: background 0.15s;
+    }
+    .remove-wish:hover { background: white; }
+
+    .wish-body { padding: 10px 12px 12px; }
+    .wish-cat { font-size: 10px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: #6B8E8E; margin-bottom: 4px; }
+    .wish-name { font-size: 13px; font-weight: 600; line-height: 1.3; margin-bottom: 6px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .wish-footer { display: flex; align-items: center; justify-content: space-between; }
+    .wish-price { font-size: 14px; font-weight: 700; }
+    .wish-cart-btn {
+      width: 30px; height: 30px; border-radius: 8px;
+      background: #1F2937; border: none; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      color: white; transition: background 0.15s;
+    }
+    .wish-cart-btn:hover { background: #374151; }
+
+    /* EMPTY STATE */
+    .empty { text-align: center; padding: 80px 20px; }
+    .empty .material-symbols-outlined { font-size: 56px; color: #D1D5DB; display: block; margin-bottom: 16px; }
+    .empty h2 { font-size: 18px; font-weight: 600; margin-bottom: 8px; }
+    .empty p { font-size: 14px; color: #9CA3AF; margin-bottom: 24px; }
+    .btn-browse {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 12px 24px; background: #1F2937; color: white;
+      border: none; border-radius: 9999px; font-size: 14px; font-weight: 600;
+      font-family: inherit; cursor: pointer; text-decoration: none;
+    }
+    .btn-browse:hover { background: #374151; }
+
+    /* TOAST */
+    .toast {
+      position: fixed; bottom: 80px; left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #1F2937; color: white; padding: 12px 24px; border-radius: 9999px;
+      font-size: 14px; font-weight: 500; opacity: 0;
+      transition: all 0.3s ease; z-index: 1000; white-space: nowrap; pointer-events: none;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* DARK MODE */
+    </style>
+</head>
+<body>
+
+<header>
+  <button class="icon-btn" onclick="window.history.back()">
+    <span class="material-symbols-outlined" style="font-size:20px">arrow_back_ios_new</span>
+  </button>
+  <h1 id="pageTitle">My Wishlist</h1>
+</header>
+
+<main id="mainContent">
+  <div style="text-align:center;padding:80px 20px;color:#9CA3AF">
+    <div style="width:32px;height:32px;border:3px solid #E5E7EB;border-top-color:#6B8E8E;border-radius:50%;animation:spin 0.8s linear infinite;margin:0 auto 12px"></div>
+    <p style="font-size:14px">Loading wishlist…</p>
+  </div>
+</main>
+<style>@keyframes spin{to{transform:rotate(360deg)}}</style>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const { createClient } = supabase;
+  const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  function getWishlistLocal() {
+    try { return JSON.parse(localStorage.getItem('fd_wishlist') || '[]'); } catch { return []; }
+  }
+  function saveWishlistLocal(list) {
+    localStorage.setItem('fd_wishlist', JSON.stringify(list));
+    localStorage.setItem('fd_wishlist_count', list.length);
+  }
+  function getCart() {
+    try { return JSON.parse(localStorage.getItem('fd_market_cart')) || []; } catch { return []; }
+  }
+  function saveCart(c) { localStorage.setItem('fd_market_cart', JSON.stringify(c)); }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('show');
+    clearTimeout(window._tt);
+    window._tt = setTimeout(() => t.classList.remove('show'), 2500);
+  }
+
+  async function removeItem(id) {
+    // Optimistic UI update
+    let list = getWishlistLocal().filter(i => i.id !== id);
+    saveWishlistLocal(list);
+    render(list);
+    showToast('Removed from wishlist');
+
+    // Remove from Supabase
+    try {
+      const { data: { user } } = await db.auth.getUser();
+      if (user) {
+        await db.from('wishlists')
+          .delete()
+          .eq('user_id', user.id)
+          .eq('product_id', id);
+      }
+    } catch {}
+  }
+
+  function addToCart(item) {
+    const cart = getCart();
+    const existing = cart.find(i => i.id === item.id);
+    if (existing) {
+      existing.quantity = Math.min(existing.quantity + 1, item.stock || 99);
+    } else {
+      cart.push({ ...item, quantity: 1 });
+    }
+    saveCart(cart);
+    showToast(`"${item.name}" added to cart`);
+  }
+
+  function render(list) {
+    const main = document.getElementById('mainContent');
+    document.getElementById('pageTitle').textContent = list.length ? `My Wishlist (${list.length})` : 'My Wishlist';
+
+    if (!list.length) {
+      main.innerHTML = `
+        <div class="empty">
+          <span class="material-symbols-outlined">favorite_border</span>
+          <h2>Your wishlist is empty</h2>
+          <p>Save items you love to come back to them later</p>
+          <a href="../index.html" class="btn-browse">
+            <span class="material-symbols-outlined" style="font-size:18px">store</span>
+            Browse Products
+          </a>
+        </div>`;
+      return;
+    }
+
+    main.innerHTML = `
+      <div class="wishlist-grid">
+        ${list.map(item => `
+          <div class="wish-card">
+            <div class="wish-img-wrap">
+              <a href="product.html?id=${item.id}">
+                <img class="wish-img"
+                     src="${item.image_url || 'https://placehold.co/200x200/F3F4F6/9CA3AF?text=FD'}"
+                     alt="${item.name}"
+                     onerror="this.src='https://placehold.co/200x200/F3F4F6/9CA3AF?text=FD'"/>
+              </a>
+              <button class="remove-wish" onclick="removeItem('${item.id}')" title="Remove from wishlist">
+                <span class="material-symbols-outlined" style="font-size:16px;font-variation-settings:'FILL' 1">favorite</span>
+              </button>
+            </div>
+            <div class="wish-body">
+              <div class="wish-cat">${item.category || ''}</div>
+              <a href="product.html?id=${item.id}" style="text-decoration:none;color:inherit">
+                <div class="wish-name">${item.name}</div>
+              </a>
+              <div class="wish-footer">
+                <span class="wish-price">$${parseFloat(item.price).toFixed(2)}</span>
+                <button class="wish-cart-btn" onclick='addToCart(${JSON.stringify(item)})' title="Add to cart">
+                  <span class="material-symbols-outlined" style="font-size:16px">shopping_bag</span>
+                </button>
+              </div>
+            </div>
+          </div>`).join('')}
+      </div>`;
+  }
+
+  async function init() {
+    try {
+      const { data: { user } } = await db.auth.getUser();
+      if (user) {
+        // Fetch wishlist rows joined with product details
+        const { data, error } = await db
+          .from('wishlists')
+          .select('product_id, products(id, name, price, category, image_url, stock)')
+          .eq('user_id', user.id)
+          .order('created_at', { ascending: false });
+
+        if (!error && data) {
+          const list = data
+            .filter(row => row.products)
+            .map(row => ({ ...row.products }));
+          // Keep localStorage in sync for offline/guest use
+          saveWishlistLocal(list);
+          render(list);
+          return;
+        }
+      }
+    } catch(e) {
+      console.warn('Supabase wishlist fetch failed, using localStorage:', e);
+    }
+
+    // Guest or Supabase unavailable
+    render(getWishlistLocal());
+  }
+
+  init();
+</script>
+
+</body>
+</html>

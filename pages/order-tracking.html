@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Track Order — FD Market</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Inter', sans-serif; background: #F6F8F8; color: #1F2937; max-width: 480px; margin: 0 auto; padding-bottom: 90px; min-height: 100dvh; padding-bottom: 40px; }
+
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 20px; height: 56px; position: sticky; top: 0; z-index: 10;
+      background: rgba(246,248,248,0.92); backdrop-filter: blur(12px);
+      border-bottom: 1px solid #E5E7EB;
+    }
+    .icon-btn { width: 38px; height: 38px; border-radius: 50%; border: none; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #374151; }
+    .icon-btn:hover { background: #F3F4F6; }
+    .header-id { font-size: 13px; font-weight: 600; color: #6B7280; letter-spacing: 0.5px; }
+
+    main { padding: 20px; }
+
+    /* STATUS HERO CARD */
+    .status-card {
+      background: white; border-radius: 20px; padding: 24px;
+      margin-bottom: 20px; box-shadow: 0 2px 16px rgba(0,0,0,0.06);
+    }
+    .status-label { font-size: 11px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: #9CA3AF; margin-bottom: 6px; }
+    .status-title { font-size: 26px; font-weight: 800; margin-bottom: 4px; }
+    .status-eta { font-size: 14px; font-weight: 500; color: #6B8E8E; margin-bottom: 20px; }
+
+    /* PROGRESS BAR */
+        .progress-bar { height: 6px; background: #F3F4F6; border-radius: 3px; margin-bottom: 8px; overflow: hidden; }
+    .progress-fill { height: 100%; border-radius: 3px; background: linear-gradient(90deg, #A9C4C4, #6B8E8E); transition: width 1s ease; }
+    .progress-labels { display: flex; justify-content: space-between; font-size: 10px; font-weight: 500; color: #D1D5DB; }
+    .progress-labels span.done { color: #6B8E8E; }
+
+    /* TIMELINE */
+    .timeline-card {
+      background: white; border-radius: 20px; padding: 24px;
+      margin-bottom: 20px; box-shadow: 0 2px 16px rgba(0,0,0,0.06);
+    }
+    .timeline-title { font-size: 15px; font-weight: 700; margin-bottom: 20px; }
+    .timeline { position: relative; }
+    .timeline-item { display: flex; gap: 16px; margin-bottom: 0; position: relative; }
+    .timeline-left { display: flex; flex-direction: column; align-items: center; width: 36px; flex-shrink: 0; }
+    .timeline-dot {
+      width: 36px; height: 36px; border-radius: 50%; border: 2px solid #E5E7EB;
+      display: flex; align-items: center; justify-content: center; background: white;
+      z-index: 1; flex-shrink: 0; transition: all 0.3s;
+    }
+    .timeline-dot.done { background: #1F2937; border-color: #1F2937; color: white; }
+    .timeline-dot.active { background: #6B8E8E; border-color: #6B8E8E; color: white; animation: glowPulse 2s infinite; }
+    .timeline-dot.pending { color: #D1D5DB; }
+    .timeline-dot .material-symbols-outlined { font-size: 18px; }
+    @keyframes glowPulse { 0%,100%{box-shadow:0 0 0 0 rgba(107,142,142,0.4)} 50%{box-shadow:0 0 0 8px rgba(107,142,142,0)} }
+    .timeline-line { flex: 1; width: 2px; background: #F3F4F6; margin: 2px 0; min-height: 32px; }
+    .timeline-line.done { background: #1F2937; }
+    .timeline-body { padding-bottom: 28px; flex: 1; }
+    .timeline-item:last-child .timeline-body { padding-bottom: 0; }
+    .timeline-event { font-size: 14px; font-weight: 600; color: #1F2937; margin-bottom: 2px; }
+    .timeline-event.pending { color: #9CA3AF; }
+    .timeline-desc { font-size: 12px; color: #9CA3AF; margin-bottom: 2px; }
+    .timeline-time { font-size: 11px; color: #D1D5DB; font-weight: 500; }
+
+    /* MAP PLACEHOLDER */
+    .map-card {
+      background: white; border-radius: 20px; overflow: hidden;
+      margin-bottom: 20px; box-shadow: 0 2px 16px rgba(0,0,0,0.06);
+    }
+    .map-placeholder {
+      height: 160px; background: linear-gradient(135deg, #E5F4F4 0%, #D4EAE9 100%);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 8px; color: #6B8E8E; position: relative; overflow: hidden;
+    }
+    .map-dots { position: absolute; inset: 0; }
+    .map-dot { position: absolute; width: 4px; height: 4px; border-radius: 50%; background: rgba(107,142,142,0.25); }
+    .map-route { position: absolute; width: 2px; height: 60px; background: linear-gradient(to bottom, #6B8E8E, transparent); left: 50%; transform: translateX(-50%) rotate(25deg); opacity: 0.4; }
+    .map-pin { font-size: 36px; }
+    .map-info { padding: 14px 18px; }
+    .map-label { font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #9CA3AF; margin-bottom: 4px; }
+    .map-address { font-size: 14px; font-weight: 500; color: #1F2937; }
+
+    /* DELIVERY INFO */
+    .info-card {
+      background: white; border-radius: 20px; padding: 20px;
+      margin-bottom: 20px; box-shadow: 0 2px 16px rgba(0,0,0,0.06);
+    }
+    .info-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #F9FAFB; }
+    .info-row:last-child { border-bottom: none; }
+    .info-key { font-size: 13px; color: #6B7280; }
+    .info-val { font-size: 13px; font-weight: 600; color: #1F2937; text-align: right; max-width: 55%; }
+    .info-val.green { color: #16A34A; }
+    .info-val.blue { color: #2563EB; }
+
+    /* BACK BTN */
+    .back-btn {
+      width: 100%; padding: 15px; background: #1F2937; color: white;
+      border: none; border-radius: 16px; font-size: 15px; font-weight: 600;
+      font-family: inherit; cursor: pointer; transition: all 0.2s;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .back-btn:hover { background: #374151; }
+  
+    /* ── BOTTOM NAV ── */
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 100;
+      background: rgba(255,255,255,0.96); backdrop-filter: blur(12px);
+      border-top: 1px solid #E5E7EB;
+      display: flex; padding: 8px 0 20px;
+      justify-content: space-around; max-width: 480px; margin: 0 auto;
+    }
+    .bottom-nav .nav-item {
+      display: flex; flex-direction: column; align-items: center; gap: 2px;
+      color: #9CA3AF; font-size: 10px; font-weight: 500;
+      padding: 6px 16px; border-radius: 12px;
+      cursor: pointer; background: none; border: none;
+      font-family: inherit; transition: color 0.2s; text-decoration: none;
+    }
+    .bottom-nav .nav-item.active { color: #1F2937; }
+    .bottom-nav .nav-item .material-symbols-outlined { font-size: 22px; }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script src="../js/config.js"></script>
+</head>
+<body>
+
+<header>
+  <button class="icon-btn" onclick="window.history.back()">
+    <span class="material-symbols-outlined" style="font-size:20px">arrow_back_ios_new</span>
+  </button>
+  <div class="header-id" id="headerOrderId">Order #—</div>
+  <button class="icon-btn" onclick="shareOrder()" title="Share order">
+    <span class="material-symbols-outlined" style="font-size:20px">share</span>
+  </button>
+</header>
+
+<main id="pageContent">
+  <div style="text-align:center;padding:80px 20px;color:#9CA3AF">Loading order details…</div>
+</main>
+
+<script>
+  const params = new URLSearchParams(window.location.search);
+  const orderId = params.get('id') || '';
+
+  // Status progression
+  const STATUS_STEPS = ['confirmed', 'processing', 'shipped', 'delivered'];
+  const STATUS_LABELS = { confirmed:'Order Confirmed', processing:'Processing', shipped:'In Transit', delivered:'Delivered' };
+  const STATUS_ICONS = { confirmed:'check_circle', processing:'inventory_2', shipped:'local_shipping', delivered:'home' };
+  const STATUS_ETA = {
+    confirmed: 'Preparing your order',
+    processing: 'Being carefully packed',
+    shipped: `Arriving by ${getETA(3)}`,
+    delivered: 'Your order has arrived!'
+  };
+
+  function getETA(daysFromNow) {
+    const d = new Date(); d.setDate(d.getDate() + daysFromNow);
+    return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+  }
+
+  function getProgressPct(status) {
+    const idx = STATUS_STEPS.indexOf(status);
+    return ((idx + 1) / STATUS_STEPS.length) * 100;
+  }
+
+  function render(order) {
+    document.getElementById('headerOrderId').textContent = order.orderId;
+    document.title = `Track ${order.orderId} — FD Market`;
+    const status = order.status || 'processing';
+    const stepIdx = STATUS_STEPS.indexOf(status);
+    const pct = getProgressPct(status);
+    const items = Array.isArray(order.items) ? order.items : [];
+    const orderDate = new Date(order.date);
+
+    // Build timeline events
+    const timelineEvents = [
+      { key:'confirmed', time: orderDate.toLocaleString('en-US',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}), desc:'Your order was received and confirmed' },
+      { key:'processing', time: new Date(orderDate.getTime()+3600000).toLocaleString('en-US',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}), desc:'Items are being carefully packed' },
+      { key:'shipped', time: new Date(orderDate.getTime()+86400000*1.5).toLocaleString('en-US',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}), desc:'Your package is on the way' },
+      { key:'delivered', time: getETA(3), desc:'Package delivered to your address' },
+    ];
+
+    document.getElementById('pageContent').innerHTML = `
+      <!-- STATUS HERO -->
+      <div class="status-card">
+        <div class="status-label">Current Status</div>
+        <div class="status-title">${STATUS_LABELS[status] || 'Processing'}</div>
+        <div class="status-eta">${STATUS_ETA[status] || ''}</div>
+        <div class="progress-bar">
+          <div class="progress-fill" style="width:${pct}%"></div>
+        </div>
+        <div class="progress-labels">
+          ${STATUS_STEPS.map((s, i) => `<span class="${i <= stepIdx ? 'done' : ''}">${STATUS_LABELS[s].split(' ')[0]}</span>`).join('')}
+        </div>
+      </div>
+
+      <!-- TIMELINE -->
+      <div class="timeline-card">
+        <div class="timeline-title">Tracking Timeline</div>
+        <div class="timeline">
+          ${timelineEvents.map((evt, i) => {
+            const isDone = i < stepIdx;
+            const isActive = i === stepIdx;
+            const isPending = i > stepIdx;
+            const dotCls = isDone ? 'done' : isActive ? 'active' : 'pending';
+            const isLast = i === timelineEvents.length - 1;
+            return `
+              <div class="timeline-item">
+                <div class="timeline-left">
+                  <div class="timeline-dot ${dotCls}">
+                    ${isDone
+                      ? '<span class="material-symbols-outlined">check</span>'
+                      : `<span class="material-symbols-outlined">${STATUS_ICONS[evt.key]}</span>`}
+                  </div>
+                  ${!isLast ? `<div class="timeline-line ${isDone ? 'done' : ''}"></div>` : ''}
+                </div>
+                <div class="timeline-body">
+                  <div class="timeline-event ${isPending ? 'pending' : ''}">${STATUS_LABELS[evt.key]}</div>
+                  <div class="timeline-desc">${isPending ? 'Upcoming' : evt.desc}</div>
+                  ${!isPending ? `<div class="timeline-time">${evt.time}</div>` : ''}
+                </div>
+              </div>`;
+          }).join('')}
+        </div>
+      </div>
+
+      <!-- MAP — real OpenStreetMap embed, geocoded from delivery address -->
+      <div class="map-card" id="mapCard">
+        <div id="mapFrame" style="height:180px;background:#E5F4F4;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:20px 20px 0 0">
+          <div style="text-align:center;color:#6B8E8E">
+            <span class="material-symbols-outlined" style="font-size:36px;display:block;margin-bottom:6px">location_on</span>
+            <span style="font-size:12px;font-weight:500">Loading map…</span>
+          </div>
+        </div>
+        <div class="map-info">
+          <div class="map-label">${status === 'delivered' ? '✓ Delivered to' : 'Delivering to'}</div>
+          <div class="map-address">${order.address || 'Address on file'}</div>
+        </div>
+      </div>
+
+      <!-- ORDER INFO -->
+      <div class="info-card">
+        <div class="info-row"><span class="info-key">Order ID</span><span class="info-val" style="font-family:monospace;font-size:12px">${order.orderId}</span></div>
+        <div class="info-row"><span class="info-key">Order Date</span><span class="info-val">${orderDate.toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'})}</span></div>
+        <div class="info-row"><span class="info-key">Items</span><span class="info-val">${items.length || order.items || 1} item${(items.length || 1) !== 1 ? 's' : ''}</span></div>
+        <div class="info-row"><span class="info-key">Total Paid</span><span class="info-val">$${parseFloat(order.total || 0).toFixed(2)}</span></div>
+        <div class="info-row"><span class="info-key">Shipping</span><span class="info-val ${order.shipping === 0 ? 'green' : ''}">${order.shipping === 0 ? 'Free' : '$' + parseFloat(order.shipping || 9.99).toFixed(2)}</span></div>
+        <div class="info-row"><span class="info-key">Status</span><span class="info-val ${status === 'delivered' ? 'green' : status === 'shipped' ? 'blue' : ''}">${STATUS_LABELS[status]}</span></div>
+      </div>
+
+      <button class="back-btn" onclick="window.location.href='order-history.html'">
+        <span class="material-symbols-outlined" style="font-size:18px">receipt_long</span>
+        View All Orders
+      </button>
+    `;
+  }
+
+  // ── GEOCODE + LOAD OPENSTREETMAP ──────────────────────────────
+  // Runs after render() has injected #mapFrame into the DOM
+  async function loadMap(address) {
+    const mapEl = document.getElementById('mapFrame');
+    if (!mapEl || !address || address === 'Address on file') return;
+
+    try {
+      const query = encodeURIComponent(address);
+      const res = await fetch(`https://nominatim.openstreetmap.org/search?q=${query}&format=json&limit=1`, {
+        headers: { 'Accept-Language': 'en' }
+      });
+      const data = await res.json();
+
+      if (data && data.length) {
+        const { lat, lon, display_name } = data[0];
+        // Embed OSM iframe centered on the geocoded coordinates
+        const bbox = `${parseFloat(lon)-0.01},${parseFloat(lat)-0.007},${parseFloat(lon)+0.01},${parseFloat(lat)+0.007}`;
+        mapEl.innerHTML = `<iframe
+          width="100%" height="180"
+          style="border:none;border-radius:20px 20px 0 0;display:block"
+          src="https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${lat},${lon}"
+          allowfullscreen loading="lazy"
+        ></iframe>`;
+      } else {
+        // Fallback: static styled placeholder with address
+        mapEl.innerHTML = `
+          <div style="height:180px;background:linear-gradient(135deg,#E5F4F4,#D0E8E8);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#6B8E8E;border-radius:20px 20px 0 0">
+            <span class="material-symbols-outlined" style="font-size:40px">location_on</span>
+            <span style="font-size:12px;font-weight:600;text-align:center;max-width:200px">${address}</span>
+          </div>`;
+      }
+    } catch {
+      mapEl.innerHTML = `
+        <div style="height:180px;background:linear-gradient(135deg,#E5F4F4,#D0E8E8);display:flex;align-items:center;justify-content:center;color:#6B8E8E;border-radius:20px 20px 0 0">
+          <span class="material-symbols-outlined" style="font-size:40px">location_off</span>
+        </div>`;
+    }
+  }
+
+  // Trigger map load after page renders (address is set in render())
+  const _origRender = render;
+  function renderWithMap(order) {
+    _origRender(order);
+    setTimeout(() => loadMap(order.address), 150);
+  }
+
+  async function loadOrder() {
+    // Try Supabase first
+    try {
+      const { createClient } = supabase;
+      const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      const { data, error } = await db
+        .from('orders')
+        .select('*, order_items(*)')
+        .eq('order_id', orderId)
+        .single();
+
+      if (!error && data) {
+        const order = {
+          orderId:  data.order_id,
+          status:   data.status,
+          date:     data.created_at,
+          total:    parseFloat(data.total),
+          subtotal: parseFloat(data.subtotal),
+          shipping: parseFloat(data.shipping),
+          discount: parseFloat(data.discount || 0),
+          email:    data.email,
+          address:  data.address,
+          items:    (data.order_items || []).map(i => ({
+            id:        i.product_id,
+            name:      i.name,
+            price:     parseFloat(i.price),
+            quantity:  i.quantity,
+            image_url: i.image_url
+          }))
+        };
+        renderWithMap(order);
+        return;
+      }
+    } catch(e) {
+      console.warn('Supabase order lookup failed, trying localStorage:', e);
+    }
+
+    // Fall back to localStorage
+    const orders = JSON.parse(localStorage.getItem('fd_market_orders') || '[]');
+    const last   = JSON.parse(localStorage.getItem('fd_last_order') || 'null');
+    let order = orders.find(o => o.orderId === orderId);
+    if (!order && last && last.orderId === orderId) {
+      order = { ...last, status: 'processing', date: last.date || new Date().toISOString() };
+    }
+    if (!order) {
+      document.getElementById('pageContent').innerHTML = `
+        <div style="text-align:center;padding:80px 20px;color:#9CA3AF">
+          <span class="material-symbols-outlined" style="font-size:48px;display:block;margin-bottom:16px">search_off</span>
+          <h2 style="font-size:18px;font-weight:600;color:#374151;margin-bottom:8px">Order not found</h2>
+          <p style="font-size:14px;margin-bottom:24px">We couldn't find order <strong style="color:#1F2937;font-family:monospace">${orderId || '—'}</strong>.<br>It may have been placed on a different device.</p>
+          <a href="order-history.html" style="display:inline-flex;align-items:center;gap:8px;padding:12px 24px;background:#1F2937;color:white;border-radius:9999px;text-decoration:none;font-size:14px;font-weight:600">
+            <span class="material-symbols-outlined" style="font-size:18px">receipt_long</span>
+            View Order History
+          </a>
+        </div>`;
+      return;
+    }
+    renderWithMap(order);
+  }
+
+  function shareOrder() {
+    const url = window.location.href;
+    if (navigator.share) {
+      navigator.share({ title: 'Track my FD Market order', url })
+        .catch(() => {});
+    } else {
+      navigator.clipboard.writeText(url).then(() => {
+        const btn = document.querySelector('.icon-btn[title="Share order"]');
+        const icon = btn && btn.querySelector('.material-symbols-outlined');
+        if (icon) { icon.textContent = 'check'; setTimeout(() => { icon.textContent = 'share'; }, 2000); }
+      }).catch(() => {
+        prompt('Copy this tracking link:', url);
+      });
+    }
+  }
+
+  loadOrder();
+</script>
+
+<nav class="bottom-nav">
+  <a class="nav-item" href="#">
+    <span class="material-symbols-outlined">home</span>
+    Home
+  </a>
+  <a class="nav-item" href="search.html">
+    <span class="material-symbols-outlined">search</span>
+    Search
+  </a>
+  <a class="nav-item" href="cart.html">
+    <span class="material-symbols-outlined">shopping_bag</span>
+    Cart
+  </a>
+  <a class="nav-item active" href="profile.html">
+    <span class="material-symbols-outlined">person</span>
+    Profile
+  </a>
+</nav>
+</body>
+</html>

@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Order Confirmed — FD Market</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=DM+Serif+Display&family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #FAFAFA; color: #1F2937;
+      max-width: 480px; margin: 0 auto;
+      padding-bottom: 90px; min-height: 100dvh; display: flex; flex-direction: column;
+    }
+
+    /* CONFETTI CANVAS */
+    #confettiCanvas { position: fixed; inset: 0; pointer-events: none; z-index: 200; }
+
+    header {
+      padding: 16px 20px; display: flex; justify-content: center;
+      border-bottom: 1px solid #F3F4F6;
+    }
+    .logo { font-size: 18px; font-weight: 600; color: #6B8E8E; }
+
+    main { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 40px 24px 60px; text-align: center; }
+
+    /* SUCCESS CIRCLE */
+    .success-ring {
+      width: 100px; height: 100px; border-radius: 50%;
+      background: linear-gradient(135deg, #A9C4C4, #6B8E8E);
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 28px;
+      animation: popIn 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+      box-shadow: 0 8px 32px rgba(107,142,142,0.35);
+    }
+    .success-ring .material-symbols-outlined { font-size: 50px; color: white; }
+        @keyframes popIn {
+      from { transform: scale(0); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    h1 { font-family: 'DM Serif Display', serif; font-size: 32px; color: #1F2937; margin-bottom: 8px; animation: fadeUp 0.5s 0.3s ease both; }
+    .subtitle { font-size: 15px; color: #6B7280; margin-bottom: 36px; line-height: 1.5; animation: fadeUp 0.5s 0.4s ease both; }
+    @keyframes fadeUp { from { opacity:0; transform:translateY(12px);} to { opacity:1; transform:translateY(0); } }
+
+    /* ORDER CARD */
+    .order-card {
+      width: 100%; background: white; border-radius: 20px;
+      border: 1px solid #E5E7EB; padding: 24px;
+      margin-bottom: 24px; text-align: left;
+      animation: fadeUp 0.5s 0.5s ease both;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.04);
+    }
+    .order-card-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 20px; padding-bottom: 16px;
+      border-bottom: 1px dashed #E5E7EB;
+    }
+    .order-id-label { font-size: 11px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; color: #9CA3AF; margin-bottom: 4px; }
+    .order-id-val { font-size: 15px; font-weight: 700; color: #1F2937; font-family: 'Courier New', monospace; }
+    .order-status { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; background: #F0FDF4; border-radius: 8px; font-size: 12px; font-weight: 600; color: #16A34A; }
+    .status-dot { width: 6px; height: 6px; background: #22C55E; border-radius: 50%; animation: pulse 1.5s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:0.4;} }
+
+    .order-detail { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #F9FAFB; }
+    .order-detail:last-child { border-bottom: none; }
+    .detail-label { font-size: 13px; color: #6B7280; }
+    .detail-val { font-size: 13px; font-weight: 600; color: #1F2937; }
+
+    /* STEPS */
+    .delivery-steps { width: 100%; text-align: left; margin-bottom: 32px; animation: fadeUp 0.5s 0.6s ease both; }
+    .delivery-steps h3 { font-size: 14px; font-weight: 600; margin-bottom: 16px; }
+    .step-item { display: flex; gap: 14px; margin-bottom: 12px; }
+    .step-icon-wrap { display: flex; flex-direction: column; align-items: center; gap: 0; }
+    .step-icon { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .step-icon.done { background: #1F2937; color: white; }
+    .step-icon.pending { background: #F3F4F6; color: #9CA3AF; }
+    .step-connector { width: 2px; height: 20px; background: #E5E7EB; margin: 4px 0; }
+    .step-icon.done + .step-connector { background: #1F2937; }
+    .step-content { padding-top: 4px; }
+    .step-name { font-size: 13px; font-weight: 600; }
+    .step-desc { font-size: 12px; color: #9CA3AF; }
+
+    /* ACTIONS */
+    .actions { width: 100%; display: flex; flex-direction: column; gap: 10px; animation: fadeUp 0.5s 0.7s ease both; }
+    .btn-primary {
+      width: 100%; padding: 15px; background: #1F2937; color: white;
+      border: none; border-radius: 14px; font-size: 15px; font-weight: 600;
+      font-family: inherit; cursor: pointer; transition: all 0.2s; text-decoration: none;
+      display: block; text-align: center;
+    }
+    .btn-primary:hover { background: #374151; }
+    .btn-outline {
+      width: 100%; padding: 14px; background: transparent; color: #1F2937;
+      border: 1.5px solid #E5E7EB; border-radius: 14px; font-size: 15px; font-weight: 500;
+      font-family: inherit; cursor: pointer; transition: all 0.2s; text-decoration: none;
+      display: block; text-align: center;
+    }
+    .btn-outline:hover { border-color: #1F2937; }
+  
+    /* ── BOTTOM NAV ── */
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 100;
+      background: rgba(255,255,255,0.96); backdrop-filter: blur(12px);
+      border-top: 1px solid #E5E7EB;
+      display: flex; padding: 8px 0 20px;
+      justify-content: space-around; max-width: 480px; margin: 0 auto;
+    }
+    .bottom-nav .nav-item {
+      display: flex; flex-direction: column; align-items: center; gap: 2px;
+      color: #9CA3AF; font-size: 10px; font-weight: 500;
+      padding: 6px 16px; border-radius: 12px;
+      cursor: pointer; background: none; border: none;
+      font-family: inherit; transition: color 0.2s; text-decoration: none;
+    }
+    .bottom-nav .nav-item.active { color: #1F2937; }
+    .bottom-nav .nav-item .material-symbols-outlined { font-size: 22px; }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script src="../js/config.js"></script>
+</head>
+<body>
+
+<canvas id="confettiCanvas"></canvas>
+
+<header>
+  <div class="logo">FD Market</div>
+</header>
+
+<main>
+  <div class="success-ring">
+    <span class="material-symbols-outlined">check</span>
+  </div>
+
+  <h1>Order Placed!</h1>
+  <p class="subtitle">Thank you for your purchase.<br>Your order is confirmed and being prepared.</p>
+
+  <div class="order-card">
+    <div class="order-card-header">
+      <div>
+        <div class="order-id-label">Order ID</div>
+        <div class="order-id-val" id="orderId">—</div>
+      </div>
+      <div class="order-status">
+        <div class="status-dot"></div>
+        Confirmed
+      </div>
+    </div>
+    <!-- ITEM THUMBNAILS -->
+    <div id="orderItemsList" style="display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:4px;margin-bottom:14px;border-bottom:1px solid #F3F4F6"></div>
+    <div class="order-detail">
+      <span class="detail-label">Items</span>
+      <span class="detail-val" id="orderItems">—</span>
+    </div>
+    <div class="order-detail">
+      <span class="detail-label">Total Paid</span>
+      <span class="detail-val" id="orderTotal">—</span>
+    </div>
+    <div class="order-detail">
+      <span class="detail-label">Confirmation sent to</span>
+      <span class="detail-val" id="orderEmail">—</span>
+    </div>
+    <div class="order-detail">
+      <span class="detail-label">Estimated Delivery</span>
+      <span class="detail-val" id="orderDelivery">—</span>
+    </div>
+  </div>
+
+  <div class="delivery-steps">
+    <h3>Delivery Progress</h3>
+    <div class="step-item">
+      <div class="step-icon-wrap">
+        <div class="step-icon done"><span class="material-symbols-outlined" style="font-size:16px">check</span></div>
+        <div class="step-connector"></div>
+      </div>
+      <div class="step-content">
+        <div class="step-name">Order Confirmed</div>
+        <div class="step-desc">Your order has been received</div>
+      </div>
+    </div>
+    <div class="step-item">
+      <div class="step-icon-wrap">
+        <div class="step-icon done"><span class="material-symbols-outlined" style="font-size:16px">inventory_2</span></div>
+        <div class="step-connector"></div>
+      </div>
+      <div class="step-content">
+        <div class="step-name">Processing</div>
+        <div class="step-desc">Items are being prepared</div>
+      </div>
+    </div>
+    <div class="step-item">
+      <div class="step-icon-wrap">
+        <div class="step-icon pending"><span class="material-symbols-outlined" style="font-size:16px">local_shipping</span></div>
+        <div class="step-connector" style="background:#E5E7EB"></div>
+      </div>
+      <div class="step-content">
+        <div class="step-name" style="color:#9CA3AF">Shipped</div>
+        <div class="step-desc">On the way to you</div>
+      </div>
+    </div>
+    <div class="step-item">
+      <div class="step-icon-wrap">
+        <div class="step-icon pending"><span class="material-symbols-outlined" style="font-size:16px">home</span></div>
+      </div>
+      <div class="step-content">
+        <div class="step-name" style="color:#9CA3AF">Delivered</div>
+        <div class="step-desc">Happy shopping!</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="actions">
+    <a href="../index.html" class="btn-primary">Continue Shopping</a>
+    <a href="order-history.html" class="btn-outline">View My Orders</a>
+  </div>
+</main>
+
+<script>
+  async function loadConfirmation() {
+    let order = JSON.parse(localStorage.getItem('fd_last_order') || 'null');
+
+    // If no local order, try fetching the most recent from Supabase
+    if (!order || !order.orderId) {
+      if (typeof supabase !== 'undefined' && typeof SUPABASE_URL !== 'undefined') {
+        try {
+          const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+          const { data: { user } } = await db.auth.getUser();
+          if (user) {
+            const { data } = await db
+              .from('orders')
+              .select('*, order_items(*)')
+              .eq('user_id', user.id)
+              .order('created_at', { ascending: false })
+              .limit(1)
+              .single();
+            if (data) {
+              order = {
+                orderId:  data.order_id,
+                total:    data.total,
+                email:    data.email,
+                items:    (data.order_items || []).map(i => ({
+                  name:      i.name,
+                  quantity:  i.quantity,
+                  image_url: i.image_url
+                }))
+              };
+            }
+          }
+        } catch {}
+      }
+    }
+
+    if (!order || !order.orderId) {
+      window.location.replace('../index.html');
+      return;
+    }
+
+    document.getElementById('orderId').textContent = order.orderId;
+    const itemsArr = Array.isArray(order.items) ? order.items : [];
+    const itemCount = itemsArr.length || 0;
+    document.getElementById('orderItems').textContent = itemCount + (itemCount === 1 ? ' item' : ' items');
+    if (itemsArr.length) {
+      document.getElementById('orderItemsList').innerHTML = itemsArr.map(item => `
+        <div style="flex-shrink:0;text-align:center">
+          <img src="${item.image_url||'https://placehold.co/56x56/F3F4F6/9CA3AF?text=FD'}"
+               style="width:56px;height:56px;border-radius:10px;object-fit:cover;background:#F3F4F6;border:1px solid #F3F4F6"
+               onerror="this.src='https://placehold.co/56x56/F3F4F6/9CA3AF?text=FD'" alt="${item.name}"/>
+          <div style="font-size:10px;color:#9CA3AF;margin-top:3px;max-width:56px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">×${item.quantity||1}</div>
+        </div>`).join('');
+    }
+    document.getElementById('orderTotal').textContent = '$' + parseFloat(order.total || 0).toFixed(2);
+    document.getElementById('orderEmail').textContent = order.email || '—';
+
+    const d = new Date();
+    d.setDate(d.getDate() + 6);
+    document.getElementById('orderDelivery').textContent = d.toLocaleDateString('en-US', { weekday: 'short', month: 'long', day: 'numeric' });
+
+    // Simple confetti
+    const canvas = document.getElementById('confettiCanvas');
+    const ctx = canvas.getContext('2d');
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    const particles = Array.from({ length: 80 }, () => ({
+      x: Math.random() * canvas.width,
+      y: -20 - Math.random() * 100,
+      w: 6 + Math.random() * 6,
+      h: 10 + Math.random() * 8,
+      r: Math.random() * Math.PI * 2,
+      dr: (Math.random() - 0.5) * 0.15,
+      dy: 2 + Math.random() * 3,
+      dx: (Math.random() - 0.5) * 2,
+      color: ['#A9C4C4','#6B8E8E','#E1DED9','#1F2937','#22C55E','#F59E0B'][Math.floor(Math.random()*6)],
+      alpha: 1
+    }));
+    function drawConfetti() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      let alive = false;
+      particles.forEach(p => {
+        if (p.y < canvas.height + 20) { alive = true; p.y += p.dy; p.x += p.dx; p.r += p.dr; }
+        if (p.y > canvas.height * 0.6) p.alpha = Math.max(0, p.alpha - 0.015);
+        ctx.save(); ctx.globalAlpha = p.alpha; ctx.translate(p.x, p.y); ctx.rotate(p.r);
+        ctx.fillStyle = p.color; ctx.fillRect(-p.w/2, -p.h/2, p.w, p.h); ctx.restore();
+      });
+      if (alive) requestAnimationFrame(drawConfetti);
+      else canvas.style.display = 'none';
+    }
+    setTimeout(drawConfetti, 400);
+  }
+
+  loadConfirmation();
+</script>
+
+<nav class="bottom-nav">
+  <a class="nav-item" href="#">
+    <span class="material-symbols-outlined">home</span>
+    Home
+  </a>
+  <a class="nav-item" href="search.html">
+    <span class="material-symbols-outlined">search</span>
+    Search
+  </a>
+  <a class="nav-item active" href="cart.html">
+    <span class="material-symbols-outlined">shopping_bag</span>
+    Cart
+  </a>
+  <a class="nav-item" href="profile.html">
+    <span class="material-symbols-outlined">person</span>
+    Profile
+  </a>
+</nav>
+</body>
+</html>

@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Checkout — FD Market</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Inter', sans-serif; background: #FAFAFA; color: #1F2937; max-width: 480px; margin: 0 auto; padding-bottom: 100px; min-height: 100dvh; }
+
+    header {
+      position: sticky; top: 0; z-index: 10;
+      background: rgba(250,250,250,0.92); backdrop-filter: blur(12px);
+      border-bottom: 1px solid #E5E7EB;
+      display: flex; align-items: center; gap: 12px;
+      padding: 0 20px; height: 56px;
+    }
+    .icon-btn { width: 40px; height: 40px; border-radius: 50%; border: none; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #374151; }
+    header h1 { font-size: 16px; font-weight: 600; }
+
+    /* STEPS */
+    .steps { display: flex; align-items: center; padding: 16px 20px; gap: 0; border-bottom: 1px solid #F3F4F6; }
+    .step { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .step-dot { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; border: 2px solid #E5E7EB; color: #9CA3AF; }
+    .step-dot.active { border-color: #1F2937; background: #1F2937; color: white; }
+    .step-dot.done { border-color: #22C55E; background: #22C55E; color: white; }
+    .step-label { font-size: 10px; font-weight: 500; color: #9CA3AF; text-transform: uppercase; letter-spacing: 0.5px; }
+    .step-label.active { color: #1F2937; }
+    .step-line { flex: 1; height: 2px; background: #E5E7EB; margin: 0 -6px; position: relative; top: -10px; }
+    .step-line.done { background: #22C55E; }
+
+    main { padding: 24px 20px 140px; }
+    .section { margin-bottom: 28px; }
+    .section-title { font-size: 15px; font-weight: 600; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+    .section-title .material-symbols-outlined { font-size: 20px; color: #6B8E8E; }
+
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .form-group { margin-bottom: 14px; }
+    label { display: block; font-size: 12px; font-weight: 500; color: #6B7280; margin-bottom: 5px; }
+    input, select {
+      width: 100%; padding: 12px 14px; border: 1.5px solid #E5E7EB; border-radius: 10px;
+      font-size: 14px; font-family: inherit; color: #1F2937; background: white;
+      outline: none; transition: border-color 0.2s;
+    }
+    input:focus, select:focus { border-color: #6B8E8E; }
+    input::placeholder { color: #D1D5DB; }
+
+    /* PAYMENT METHOD */
+    .pay-methods { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+    .pay-method {
+      padding: 12px; border: 1.5px solid #E5E7EB; border-radius: 10px;
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+      cursor: pointer; transition: all 0.2s; text-align: center;
+    }
+    .pay-method.active { border-color: #1F2937; background: #F9FAFB; }
+    .pay-method .material-symbols-outlined { font-size: 24px; color: #6B7280; }
+    .pay-method.active .material-symbols-outlined { color: #1F2937; }
+    .pay-method span:last-child { font-size: 11px; font-weight: 500; color: #6B7280; }
+    .pay-method.active span:last-child { color: #1F2937; }
+
+    /* CARD INPUT */
+    .card-input { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border: 1.5px solid #E5E7EB; border-radius: 10px; background: white; }
+    .card-input .material-symbols-outlined { font-size: 20px; color: #9CA3AF; }
+    .card-input input { border: none; padding: 0; border-radius: 0; outline: none; flex: 1; font-size: 14px; }
+    .card-input:focus-within { border-color: #6B8E8E; }
+
+    /* ORDER SUMMARY */
+    .order-summary { background: white; border-radius: 14px; border: 1px solid #E5E7EB; padding: 18px; }
+    .order-row { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .order-thumb { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; background: #F3F4F6; flex-shrink: 0; }
+    .order-item-name { font-size: 13px; font-weight: 500; flex: 1; }
+    .order-item-qty { font-size: 12px; color: #9CA3AF; }
+    .order-item-price { font-size: 13px; font-weight: 600; }
+    .order-divider { height: 1px; background: #F3F4F6; margin: 12px 0; }
+    .order-totals { }
+    .order-total-row { display: flex; justify-content: space-between; font-size: 13px; color: #6B7280; margin-bottom: 6px; }
+    .order-total-final { display: flex; justify-content: space-between; font-size: 16px; font-weight: 700; margin-top: 12px; padding-top: 12px; border-top: 1px solid #F3F4F6; }
+
+    /* COUPON */
+    .coupon-row { display: flex; gap: 8px; margin-bottom: 12px; }
+    .coupon-input {
+      flex: 1; padding: 11px 14px; border: 1.5px solid #E5E7EB; border-radius: 10px;
+      font-size: 14px; font-family: inherit; color: #1F2937; outline: none;
+      transition: border-color 0.2s; text-transform: uppercase; letter-spacing: 1px;
+    }
+    .coupon-input:focus { border-color: #6B8E8E; }
+    .coupon-input::placeholder { text-transform: none; letter-spacing: 0; }
+    .coupon-btn {
+      padding: 11px 16px; background: #1F2937; color: white; border: none;
+      border-radius: 10px; font-size: 13px; font-weight: 600; font-family: inherit;
+      cursor: pointer; white-space: nowrap; transition: background 0.2s;
+    }
+    .coupon-btn:hover { background: #374151; }
+    .coupon-applied {
+      display: flex; align-items: center; justify-content: space-between;
+      background: #F0FDF4; border: 1px solid #BBF7D0; border-radius: 10px;
+      padding: 10px 14px; margin-bottom: 12px; font-size: 13px;
+    }
+    .coupon-applied .coupon-tag { color: #16A34A; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+    .coupon-applied .coupon-remove { background: none; border: none; cursor: pointer; color: #9CA3AF; font-size: 18px; padding: 0; display: flex; align-items: center; }
+
+    /* FOOTER BAR */
+    .footer-bar {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 200;
+      background: rgba(250,250,250,0.95); backdrop-filter: blur(12px);
+      border-top: 1px solid #E5E7EB; padding: 16px 20px 28px;
+      max-width: 480px; margin: 0 auto;
+    }
+    .submit-btn {
+      width: 100%; padding: 16px; background: #1F2937; color: white;
+      border: none; border-radius: 14px; font-size: 16px; font-weight: 600;
+      font-family: inherit; cursor: pointer; transition: all 0.2s;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .submit-btn:hover { background: #374151; }
+    .submit-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .spinner {
+      width: 20px; height: 20px; border: 2px solid rgba(255,255,255,0.4);
+      border-top-color: white; border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .secure-note { text-align: center; font-size: 12px; color: #9CA3AF; margin-top: 10px; display: flex; align-items: center; justify-content: center; gap: 4px; }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script src="../js/config.js"></script>
+</head>
+<body>
+
+<header>
+  <button class="icon-btn" onclick="window.history.back()">
+    <span class="material-symbols-outlined" style="font-size:20px">arrow_back_ios_new</span>
+  </button>
+  <h1>Checkout</h1>
+</header>
+
+<!-- STEPS -->
+<div class="steps">
+  <div class="step">
+    <div class="step-dot active" id="s1">1</div>
+    <div class="step-label active">Delivery</div>
+  </div>
+  <div class="step-line" id="l1"></div>
+  <div class="step">
+    <div class="step-dot" id="s2">2</div>
+    <div class="step-label">Payment</div>
+  </div>
+  <div class="step-line" id="l2"></div>
+  <div class="step">
+    <div class="step-dot" id="s3">3</div>
+    <div class="step-label">Review</div>
+  </div>
+</div>
+
+<main>
+  <!-- STEP 1: DELIVERY -->
+  <div id="step1">
+    <div class="section">
+      <div class="section-title">
+        <span class="material-symbols-outlined">local_shipping</span>
+        Delivery Details
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>First Name</label>
+          <input type="text" id="firstName" placeholder="John" required/>
+        </div>
+        <div class="form-group">
+          <label>Last Name</label>
+          <input type="text" id="lastName" placeholder="Doe" required/>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Email Address</label>
+        <input type="email" id="email" placeholder="john@example.com" required/>
+      </div>
+      <div class="form-group">
+        <label>Phone Number</label>
+        <input type="tel" id="phone" placeholder="+1 (555) 000-0000"/>
+      </div>
+      <div class="form-group">
+        <label>Street Address</label>
+        <input type="text" id="address" placeholder="123 Main Street" required/>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>City</label>
+          <input type="text" id="city" placeholder="New York" required/>
+        </div>
+        <div class="form-group">
+          <label>ZIP Code</label>
+          <input type="text" id="zip" placeholder="10001" required/>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Country</label>
+        <select id="country">
+          <option>United States</option>
+          <option>United Kingdom</option>
+          <option>Canada</option>
+          <option>Australia</option>
+          <option>Germany</option>
+          <option>France</option>
+          <option>Bangladesh</option>
+          <option>Other</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 2: PAYMENT -->
+  <div id="step2" style="display:none">
+    <div class="section">
+      <div class="section-title">
+        <span class="material-symbols-outlined">credit_card</span>
+        Payment Method
+      </div>
+      <div class="pay-methods">
+        <div class="pay-method active" onclick="selectPay(this)">
+          <span class="material-symbols-outlined">credit_card</span>
+          <span>Card</span>
+        </div>
+        <div class="pay-method" onclick="selectPay(this)">
+          <span class="material-symbols-outlined">account_balance</span>
+          <span>Bank</span>
+        </div>
+        <div class="pay-method" onclick="selectPay(this)">
+          <span class="material-symbols-outlined">account_balance_wallet</span>
+          <span>Wallet</span>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Card Number</label>
+        <div class="card-input">
+          <span class="material-symbols-outlined">credit_card</span>
+          <input type="text" placeholder="1234 5678 9012 3456" maxlength="19"
+                 oninput="this.value=this.value.replace(/\D/g,'').replace(/(.{4})/g,'$1 ').trim()"/>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Expiry Date</label>
+          <input type="text" placeholder="MM/YY" maxlength="5"
+                 oninput="
+                   let v = this.value.replace(/\D/g,'').slice(0,4);
+                   if (v.length >= 3) v = v.slice(0,2) + '/' + v.slice(2);
+                   this.value = v;
+                 "/>
+        </div>
+        <div class="form-group">
+          <label>CVV</label>
+          <input type="text" placeholder="123" maxlength="4"
+                 oninput="this.value=this.value.replace(/\D/g,'')"/>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Cardholder Name</label>
+        <input type="text" placeholder="John Doe"/>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 3: REVIEW -->
+  <div id="step3" style="display:none">
+    <div class="section">
+      <div class="section-title">
+        <span class="material-symbols-outlined">receipt_long</span>
+        Order Review
+      </div>
+      <div class="order-summary">
+        <div id="reviewItems"></div>
+        <div class="order-divider"></div>
+        <!-- COUPON CODE -->
+        <div id="couponSection">
+          <div class="coupon-row" id="couponInputRow">
+            <input class="coupon-input" id="couponInput" type="text" placeholder="Promo code" maxlength="20"
+                   oninput="this.value=this.value.toUpperCase()"/>
+            <button class="coupon-btn" onclick="applyCoupon()">Apply</button>
+          </div>
+          <div id="couponApplied" style="display:none" class="coupon-applied">
+            <div class="coupon-tag">
+              <span class="material-symbols-outlined" style="font-size:18px">local_offer</span>
+              <span id="couponLabel">—</span>
+            </div>
+            <button class="coupon-remove" onclick="removeCoupon()" title="Remove coupon">
+              <span class="material-symbols-outlined">close</span>
+            </button>
+          </div>
+          <div id="couponError" style="font-size:12px;color:#DC2626;margin-bottom:8px;display:none"></div>
+        </div>
+        <div class="order-divider" style="margin-top:4px"></div>
+        <div class="order-totals">
+          <div class="order-total-row"><span>Subtotal</span><span id="reviewSubtotal"></span></div>
+          <div class="order-total-row"><span>Shipping</span><span id="reviewShipping"></span></div>
+          <div class="order-total-row" id="discountRow" style="display:none;color:#16A34A">
+            <span id="discountLabel">Discount</span>
+            <span id="reviewDiscount"></span>
+          </div>
+          <div class="order-total-final"><span>Total</span><span id="reviewTotal"></span></div>
+        </div>
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-title">
+        <span class="material-symbols-outlined">local_shipping</span>
+        Delivery To
+      </div>
+      <div style="background:white;border:1px solid #E5E7EB;border-radius:12px;padding:16px;font-size:14px;color:#374151;line-height:1.7" id="reviewAddress"></div>
+    </div>
+  </div>
+</main>
+
+<div class="footer-bar">
+  <button class="submit-btn" id="nextBtn" onclick="nextStep()">
+    Continue to Payment
+    <span class="material-symbols-outlined" style="font-size:18px">arrow_forward</span>
+  </button>
+  <div class="secure-note">
+    <span class="material-symbols-outlined" style="font-size:14px">lock</span>
+    Secure checkout powered by FD Market
+  </div>
+</div>
+
+<script>
+  let currentStep = 1;
+
+  function getCart() {
+    try { return JSON.parse(localStorage.getItem('fd_market_cart')) || []; } catch { return []; }
+  }
+
+  // Redirect if empty cart (use window.onload to ensure localStorage is readable)
+  window.addEventListener('DOMContentLoaded', () => {
+    if (!getCart().length) window.location.replace('cart.html');
+    prefillFromProfile();
+  });
+
+  // Pre-fill delivery form from signed-in user profile
+  async function prefillFromProfile() {
+    try {
+      const { createClient } = supabase;
+      const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      const { data: { user } } = await db.auth.getUser();
+      if (!user) return;
+      const meta = user.user_metadata || {};
+      const name = meta.full_name || meta.name || '';
+      const parts = name.split(' ');
+      if (parts[0]) document.getElementById('firstName').value = meta.first_name || parts[0];
+      if (parts[1]) document.getElementById('lastName').value  = meta.last_name  || parts.slice(1).join(' ');
+      document.getElementById('email').value = user.email || '';
+    } catch {}
+  }
+
+  function selectPay(el) {
+    document.querySelectorAll('.pay-method').forEach(m => m.classList.remove('active'));
+    el.classList.add('active');
+  }
+
+  function nextStep() {
+    if (currentStep === 1) {
+      // Validate delivery
+      const required = ['firstName','lastName','email','address','city','zip'];
+      for (const id of required) {
+        const el = document.getElementById(id);
+        if (!el.value.trim()) { el.focus(); el.style.borderColor='#EF4444'; setTimeout(()=>el.style.borderColor='',2000); return; }
+      }
+      goToStep(2);
+    } else if (currentStep === 2) {
+      goToStep(3);
+      renderReview();
+    } else if (currentStep === 3) {
+      placeOrder();
+    }
+  }
+
+  // ── COUPON SYSTEM ─────────────────────────────────────────────
+  // Valid codes stored in Supabase (coupons table) with localStorage fallback
+  const BUILTIN_COUPONS = {
+    'WELCOME10': { type: 'percent', value: 10, label: 'WELCOME10 — 10% off' },
+    'SAVE20':    { type: 'percent', value: 20, label: 'SAVE20 — 20% off'    },
+    'FREESHIP':  { type: 'shipping', value: 0, label: 'FREESHIP — Free shipping' },
+    'FD5OFF':    { type: 'fixed',   value: 5,  label: 'FD5OFF — $5 off'     },
+  };
+  let appliedCoupon = null; // { code, type, value, label }
+
+  async function applyCoupon() {
+    const code = document.getElementById('couponInput').value.trim().toUpperCase();
+    const errEl = document.getElementById('couponError');
+    errEl.style.display = 'none';
+    if (!code) { errEl.textContent = 'Please enter a promo code.'; errEl.style.display = 'block'; return; }
+
+    const { subtotal } = calcTotals();
+
+    // Try Supabase first, fall back to built-ins
+    let coupon = null;
+    let couponDbId = null;
+    try {
+      const { createClient } = supabase;
+      const dbInst = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      const { data } = await dbInst.from('coupons')
+        .select('*').eq('code', code).eq('active', true).maybeSingle();
+      if (data) {
+        // Validate expiry
+        if (data.expires_at && new Date(data.expires_at) < new Date()) {
+          errEl.textContent = 'This promo code has expired.';
+          errEl.style.display = 'block';
+          return;
+        }
+        // Validate max_uses
+        if (data.max_uses > 0 && data.use_count >= data.max_uses) {
+          errEl.textContent = 'This promo code has reached its usage limit.';
+          errEl.style.display = 'block';
+          return;
+        }
+        // Validate min_order
+        if (data.min_order > 0 && subtotal < data.min_order) {
+          errEl.textContent = `This code requires a minimum order of $${parseFloat(data.min_order).toFixed(2)}.`;
+          errEl.style.display = 'block';
+          return;
+        }
+        couponDbId = data.id;
+        coupon = { code, type: data.type, value: data.value, label: `${code} — ${data.description}`, dbId: data.id };
+      }
+    } catch {}
+
+    if (!coupon) {
+      // Built-in fallback — also check min_order for SAVE20
+      const builtin = BUILTIN_COUPONS[code];
+      if (builtin) {
+        if (code === 'SAVE20' && subtotal < 50) {
+          errEl.textContent = 'SAVE20 requires a minimum order of $50.00.';
+          errEl.style.display = 'block';
+          return;
+        }
+        if (code === 'FD5OFF' && subtotal < 30) {
+          errEl.textContent = 'FD5OFF requires a minimum order of $30.00.';
+          errEl.style.display = 'block';
+          return;
+        }
+        coupon = { code, ...builtin };
+      }
+    }
+
+    if (!coupon) {
+      errEl.textContent = 'Invalid or expired promo code.';
+      errEl.style.display = 'block';
+      return;
+    }
+
+    appliedCoupon = coupon;
+    document.getElementById('couponInputRow').style.display = 'none';
+    document.getElementById('couponLabel').textContent = coupon.label;
+    document.getElementById('couponApplied').style.display = 'flex';
+    renderTotals();
+  }
+
+  function removeCoupon() {
+    appliedCoupon = null;
+    document.getElementById('couponInputRow').style.display = 'flex';
+    document.getElementById('couponApplied').style.display = 'none';
+    document.getElementById('couponInput').value = '';
+    document.getElementById('couponError').style.display = 'none';
+    renderTotals();
+  }
+
+  function calcTotals() {
+    const cart = getCart();
+    const subtotal = cart.reduce((s, i) => s + i.price * i.quantity, 0);
+    let shipping = subtotal >= 100 ? 0 : 9.99;
+    let discount = 0;
+    if (appliedCoupon) {
+      if (appliedCoupon.type === 'percent')  discount = +(subtotal * appliedCoupon.value / 100).toFixed(2);
+      if (appliedCoupon.type === 'fixed')    discount = Math.min(appliedCoupon.value, subtotal);
+      if (appliedCoupon.type === 'shipping') { discount = shipping; shipping = 0; }
+    }
+    const total = Math.max(0, subtotal + shipping - discount);
+    return { subtotal, shipping, discount, total };
+  }
+
+  function renderTotals() {
+    const { subtotal, shipping, discount, total } = calcTotals();
+    document.getElementById('reviewSubtotal').textContent = `$${subtotal.toFixed(2)}`;
+    document.getElementById('reviewShipping').textContent  = shipping === 0 ? 'Free' : `$${shipping.toFixed(2)}`;
+    if (discount > 0) {
+      document.getElementById('discountRow').style.display = 'flex';
+      document.getElementById('discountLabel').textContent = appliedCoupon
+        ? `Promo (${appliedCoupon.code})` : 'Discount';
+      document.getElementById('reviewDiscount').textContent = `-$${discount.toFixed(2)}`;
+    } else {
+      document.getElementById('discountRow').style.display = 'none';
+    }
+    document.getElementById('reviewTotal').textContent = `$${total.toFixed(2)}`;
+  }
+
+  function goToStep(n) {
+    document.getElementById(`step${currentStep}`).style.display = 'none';
+    // Mark done
+    document.getElementById(`s${currentStep}`).className = 'step-dot done';
+    document.getElementById(`s${currentStep}`).innerHTML = '<span class="material-symbols-outlined" style="font-size:14px">check</span>';
+    if (currentStep < 3) document.getElementById(`l${currentStep}`).classList.add('done');
+    currentStep = n;
+    document.getElementById(`step${n}`).style.display = '';
+    document.getElementById(`s${n}`).className = 'step-dot active';
+    const labels = ['Delivery', 'Payment', 'Review'];
+    const actions = ['Continue to Payment', 'Review Order', 'Place Order'];
+    document.querySelectorAll('.step-label')[n-1].classList.add('active');
+    document.getElementById('nextBtn').innerHTML = `${actions[n-1]} <span class="material-symbols-outlined" style="font-size:18px">arrow_forward</span>`;
+    window.scrollTo(0, 0);
+  }
+
+  function renderReview() {
+    const cart = getCart();
+    document.getElementById('reviewItems').innerHTML = cart.map(item => `
+      <div class="order-row">
+        <img class="order-thumb" src="${item.image_url || 'https://placehold.co/44x44/F3F4F6/9CA3AF?text=FD'}" alt="${item.name}" onerror="this.src='https://placehold.co/44x44/F3F4F6/9CA3AF?text=FD'"/>
+        <div class="order-item-name">${item.name} <span class="order-item-qty">×${item.quantity}</span></div>
+        <div class="order-item-price">$${(item.price * item.quantity).toFixed(2)}</div>
+      </div>`).join('');
+    renderTotals();
+    document.getElementById('reviewAddress').innerHTML = `
+      <strong>${document.getElementById('firstName').value} ${document.getElementById('lastName').value}</strong><br>
+      ${document.getElementById('address').value}<br>
+      ${document.getElementById('city').value}, ${document.getElementById('zip').value}<br>
+      ${document.getElementById('country').value}<br>
+      <span style="color:#9CA3AF">${document.getElementById('email').value}</span>`;
+  }
+
+  function placeOrder() {
+    const btn = document.getElementById('nextBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<div class="spinner"></div> Processing...';
+    setTimeout(async () => {
+      const cart = getCart();
+      const { subtotal, shipping, discount, total } = calcTotals();
+      const orderId = 'FDM-' + Date.now().toString(36).toUpperCase() + '-' + Math.random().toString(36).substring(2, 6).toUpperCase();
+      const email = document.getElementById('email').value;
+      const address = `${document.getElementById('address').value}, ${document.getElementById('city').value}, ${document.getElementById('zip').value}, ${document.getElementById('country').value}`;
+
+      const orderData = {
+        orderId, total, subtotal, shipping, discount,
+        coupon: appliedCoupon?.code || null,
+        items: cart,
+        email,
+        address,
+        date: new Date().toISOString(),
+        status: 'processing'
+      };
+
+      // Always write to localStorage first so confirmation + offline always works
+      localStorage.setItem('fd_last_order', JSON.stringify(orderData));
+      try {
+        const history = JSON.parse(localStorage.getItem('fd_market_orders') || '[]');
+        history.unshift(orderData);
+        localStorage.setItem('fd_market_orders', JSON.stringify(history));
+      } catch(e) {}
+
+      // Supabase: persist order, items, coupon increment, stock decrement
+      try {
+        const { createClient } = supabase;
+        const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        const { data: { user } } = await db.auth.getUser();
+
+        // Insert parent order row
+        const { data: orderRow, error: orderErr } = await db
+          .from('orders')
+          .insert([{
+            order_id:  orderId,
+            user_id:   user?.id || null,
+            email,
+            address,
+            subtotal,
+            shipping,
+            discount,
+            total,
+            coupon:    appliedCoupon?.code || null,
+            status:    'processing'
+          }])
+          .select()
+          .single();
+
+        if (!orderErr && orderRow) {
+          // Insert order_items rows
+          const itemRows = cart.map(item => ({
+            order_id:   orderRow.id,
+            product_id: item.id,
+            name:       item.name,
+            price:      item.price,
+            quantity:   item.quantity,
+            image_url:  item.image_url || null
+          }));
+          await db.from('order_items').insert(itemRows);
+        }
+
+        // Increment coupon use_count if a DB coupon was applied
+        if (appliedCoupon?.dbId) {
+          await db.rpc('increment_coupon_use', { coupon_id: appliedCoupon.dbId });
+        }
+
+        // Decrement stock for each item purchased
+        for (const item of cart) {
+          await db.rpc('decrement_product_stock', { product_id: item.id, qty: item.quantity });
+        }
+      } catch(e) {
+        // Supabase write failed — order is still safe in localStorage
+        console.warn('Supabase order save failed, localStorage fallback active:', e);
+      }
+
+      localStorage.setItem('fd_market_cart', '[]');
+      window.location.href = 'confirmation.html';
+    }, 2000);
+  }
+</script>
+
+</body>
+</html>

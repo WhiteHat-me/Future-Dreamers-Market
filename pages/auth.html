@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Sign In — FD Market</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=DM+Serif+Display&family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script src="../js/config.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', sans-serif;
+      min-height: 100dvh;
+      background: #F6F8F8;
+      display: flex; flex-direction: column;
+      max-width: 480px; margin: 0 auto;
+    }
+
+    /* HERO TOP */
+    .hero-top {
+      background: linear-gradient(145deg, #A9C4C4 0%, #6B8E8E 50%, #4A7070 100%);
+      padding: 52px 28px 40px;
+      position: relative; overflow: hidden;
+    }
+    .hero-top::before {
+      content: ''; position: absolute; top: -40px; right: -40px;
+      width: 200px; height: 200px; border-radius: 50%;
+      background: rgba(255,255,255,0.08);
+    }
+    .hero-top::after {
+      content: ''; position: absolute; bottom: -60px; left: -30px;
+      width: 160px; height: 160px; border-radius: 50%;
+      background: rgba(255,255,255,0.05);
+    }
+    .brand { font-size: 13px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; color: rgba(255,255,255,0.7); margin-bottom: 16px; }
+    .hero-top h1 { font-family: 'DM Serif Display', serif; font-size: 34px; color: white; line-height: 1.15; margin-bottom: 8px; }
+    .hero-top p { font-size: 14px; color: rgba(255,255,255,0.75); font-weight: 300; }
+
+    /* TABS */
+    .tabs-wrap { background: white; border-bottom: 1px solid #F3F4F6; position: sticky; top: 0; z-index: 10; }
+    .tabs { display: flex; }
+    .tab {
+      flex: 1; padding: 16px; text-align: center;
+      font-size: 14px; font-weight: 600; color: #9CA3AF;
+      cursor: pointer; border-bottom: 2px solid transparent;
+      transition: all 0.2s; background: none; border-top: none; border-left: none; border-right: none;
+      font-family: inherit;
+    }
+    .tab.active { color: #1F2937; border-bottom-color: #6B8E8E; }
+
+    /* FORMS */
+    .form-wrap { flex: 1; padding: 28px 24px 40px; }
+    .form-panel { display: none; }
+    .form-panel.active { display: block; }
+
+    .form-group { margin-bottom: 16px; }
+    label { display: block; font-size: 12px; font-weight: 600; letter-spacing: 0.5px; color: #6B7280; text-transform: uppercase; margin-bottom: 6px; }
+    .input-wrap { position: relative; }
+    .input-wrap .material-symbols-outlined {
+      position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+      font-size: 18px; color: #9CA3AF; pointer-events: none;
+    }
+    input {
+      width: 100%; padding: 13px 16px 13px 44px;
+      border: 1.5px solid #E5E7EB; border-radius: 12px;
+      font-size: 14px; font-family: inherit; color: #1F2937;
+      background: white; outline: none; transition: border-color 0.2s;
+    }
+    input:focus { border-color: #6B8E8E; }
+    input::placeholder { color: #D1D5DB; }
+    .input-toggle {
+      position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
+      background: none; border: none; cursor: pointer; color: #9CA3AF;
+      display: flex; align-items: center;
+    }
+
+    .name-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+    .error-box {
+      background: #FEF2F2; border: 1px solid #FECACA; color: #DC2626;
+      padding: 10px 14px; border-radius: 10px; font-size: 13px;
+      margin-bottom: 16px; display: none;
+    }
+    .error-box.show { display: block; }
+    .success-box {
+      background: #F0FDF4; border: 1px solid #BBF7D0; color: #16A34A;
+      padding: 10px 14px; border-radius: 10px; font-size: 13px;
+      margin-bottom: 16px; display: none;
+    }
+    .success-box.show { display: block; }
+
+    .submit-btn {
+      width: 100%; padding: 15px; background: #1F2937; color: white;
+      border: none; border-radius: 14px; font-size: 15px; font-weight: 600;
+      font-family: inherit; cursor: pointer; transition: all 0.2s; margin-top: 8px;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .submit-btn:hover:not(:disabled) { background: #374151; transform: translateY(-1px); }
+    .submit-btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+
+    .divider { display: flex; align-items: center; gap: 12px; margin: 20px 0; }
+    .divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: #E5E7EB; }
+    .divider span { font-size: 12px; color: #9CA3AF; white-space: nowrap; }
+
+    .guest-btn {
+      width: 100%; padding: 14px; background: white; color: #374151;
+      border: 1.5px solid #E5E7EB; border-radius: 14px; font-size: 14px; font-weight: 500;
+      font-family: inherit; cursor: pointer; transition: all 0.2s;
+      text-decoration: none; display: block; text-align: center;
+    }
+    .guest-btn:hover { border-color: #1F2937; }
+
+    .terms { font-size: 11px; color: #9CA3AF; text-align: center; margin-top: 20px; line-height: 1.6; }
+    .terms a { color: #6B8E8E; text-decoration: none; }
+
+    .spinner { width: 18px; height: 18px; border: 2px solid rgba(255,255,255,0.4); border-top-color: white; border-radius: 50%; animation: spin 0.8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+
+<div class="hero-top">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+    <div class="brand">FD Market</div>
+  </div>
+  <h1 id="heroTitle">Welcome Back</h1>
+  <p id="heroSub">Sign in to track orders, save your wishlist, and checkout faster.</p>
+</div>
+
+<div class="tabs-wrap">
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('signin')">Sign In</button>
+    <button class="tab" onclick="switchTab('signup')">Create Account</button>
+  </div>
+</div>
+
+<div class="form-wrap">
+
+  <!-- SIGN IN -->
+  <div class="form-panel active" id="signinPanel">
+    <div class="error-box" id="signinError"></div>
+    <div class="success-box" id="signinSuccess"></div>
+
+    <div class="form-group">
+      <label>Email Address</label>
+      <div class="input-wrap">
+        <span class="material-symbols-outlined">mail</span>
+        <input type="email" id="siEmail" placeholder="you@example.com" autocomplete="email"/>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Password</label>
+      <div class="input-wrap">
+        <span class="material-symbols-outlined">lock</span>
+        <input type="password" id="siPassword" placeholder="Your password" autocomplete="current-password"/>
+        <button type="button" class="input-toggle" onclick="togglePwd('siPassword', this)">
+          <span class="material-symbols-outlined" style="font-size:18px">visibility</span>
+        </button>
+      </div>
+    </div>
+
+    <button class="submit-btn" id="signinBtn" onclick="handleSignIn()">Sign In</button>
+
+    <div style="text-align:center;margin-top:14px">
+      <button onclick="openForgotPassword()" style="background:none;border:none;font-size:13px;color:#6B8E8E;font-weight:500;cursor:pointer;font-family:inherit;text-decoration:underline">
+        Forgot your password?
+      </button>
+    </div>
+
+    <div class="divider"><span>or continue as</span></div>
+    <a href="../index.html" class="guest-btn">
+      <span style="display:inline-flex;align-items:center;gap:6px">
+        <span class="material-symbols-outlined" style="font-size:18px">storefront</span>
+        Browse as Guest
+      </span>
+    </a>
+    <p class="terms">By continuing you agree to our <a href="#">Terms of Service</a> and <a href="#">Privacy Policy</a>.</p>
+  </div>
+
+  <!-- SIGN UP -->
+  <div class="form-panel" id="signupPanel">
+    <div class="error-box" id="signupError"></div>
+    <div class="success-box" id="signupSuccess"></div>
+
+    <div class="name-row">
+      <div class="form-group">
+        <label>First Name</label>
+        <div class="input-wrap">
+          <span class="material-symbols-outlined">person</span>
+          <input type="text" id="suFirst" placeholder="John" autocomplete="given-name"/>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Last Name</label>
+        <div class="input-wrap">
+          <span class="material-symbols-outlined">person</span>
+          <input type="text" id="suLast" placeholder="Doe" autocomplete="family-name"/>
+        </div>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Email Address</label>
+      <div class="input-wrap">
+        <span class="material-symbols-outlined">mail</span>
+        <input type="email" id="suEmail" placeholder="you@example.com" autocomplete="email"/>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Password</label>
+      <div class="input-wrap">
+        <span class="material-symbols-outlined">lock</span>
+        <input type="password" id="suPassword" placeholder="At least 6 characters" autocomplete="new-password"/>
+        <button type="button" class="input-toggle" onclick="togglePwd('suPassword', this)">
+          <span class="material-symbols-outlined" style="font-size:18px">visibility</span>
+        </button>
+      </div>
+    </div>
+
+    <button class="submit-btn" id="signupBtn" onclick="handleSignUp()">Create Account</button>
+
+    <div class="divider"><span>or continue as</span></div>
+    <a href="../index.html" class="guest-btn">
+      <span style="display:inline-flex;align-items:center;gap:6px">
+        <span class="material-symbols-outlined" style="font-size:18px">storefront</span>
+        Browse as Guest
+      </span>
+    </a>
+    <p class="terms">By signing up you agree to our <a href="#">Terms of Service</a> and <a href="#">Privacy Policy</a>.</p>
+  </div>
+
+</div>
+
+<script>
+  const { createClient } = supabase;
+  const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  // Already logged in → go to profile
+  db.auth.getSession().then(({ data: { session } }) => {
+    if (session) window.location.replace('profile.html');
+  });
+
+  function switchTab(tab) {
+    document.querySelectorAll('.tab').forEach((t, i) => t.classList.toggle('active', (i === 0) === (tab === 'signin')));
+    document.getElementById('signinPanel').classList.toggle('active', tab === 'signin');
+    document.getElementById('signupPanel').classList.toggle('active', tab === 'signup');
+    // Update hero heading and subtitle to match the active tab
+    if (tab === 'signin') {
+      document.getElementById('heroTitle').textContent = 'Welcome Back';
+      document.getElementById('heroSub').textContent   = 'Sign in to track orders, save your wishlist, and checkout faster.';
+    } else {
+      document.getElementById('heroTitle').textContent = 'Create Account';
+      document.getElementById('heroSub').textContent   = 'Join FD Market to save your wishlist, track orders, and checkout faster.';
+    }
+  }
+
+  function togglePwd(inputId, btn) {
+    const input = document.getElementById(inputId);
+    const icon = btn.querySelector('.material-symbols-outlined');
+    input.type = input.type === 'password' ? 'text' : 'password';
+    icon.textContent = input.type === 'password' ? 'visibility' : 'visibility_off';
+  }
+
+  async function handleSignIn() {
+    const email = document.getElementById('siEmail').value.trim();
+    const password = document.getElementById('siPassword').value;
+    const errEl = document.getElementById('signinError');
+    const btn = document.getElementById('signinBtn');
+    errEl.classList.remove('show');
+    if (!email || !password) { errEl.textContent = 'Please fill in all fields.'; errEl.classList.add('show'); return; }
+    btn.disabled = true; btn.innerHTML = '<div class="spinner"></div> Signing in…';
+    try {
+      const { error } = await db.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+      window.location.replace('profile.html');
+    } catch (err) {
+      errEl.textContent = err.message; errEl.classList.add('show');
+      btn.disabled = false; btn.textContent = 'Sign In';
+    }
+  }
+
+  async function handleSignUp() {
+    const first = document.getElementById('suFirst').value.trim();
+    const last = document.getElementById('suLast').value.trim();
+    const email = document.getElementById('suEmail').value.trim();
+    const password = document.getElementById('suPassword').value;
+    const errEl = document.getElementById('signupError');
+    const sucEl = document.getElementById('signupSuccess');
+    const btn = document.getElementById('signupBtn');
+    errEl.classList.remove('show'); sucEl.classList.remove('show');
+    if (!first || !email || !password) { errEl.textContent = 'Please fill in all required fields.'; errEl.classList.add('show'); return; }
+    if (password.length < 6) { errEl.textContent = 'Password must be at least 6 characters.'; errEl.classList.add('show'); return; }
+    btn.disabled = true; btn.innerHTML = '<div class="spinner"></div> Creating account…';
+    try {
+      const { error } = await db.auth.signUp({
+        email, password,
+        options: { data: { full_name: `${first} ${last}`.trim(), first_name: first, last_name: last } }
+      });
+      if (error) throw error;
+      sucEl.textContent = '✓ Account created! Check your email to confirm, then sign in.';
+      sucEl.classList.add('show');
+      btn.disabled = false; btn.textContent = 'Create Account';
+      setTimeout(() => switchTab('signin'), 2500);
+    } catch (err) {
+      errEl.textContent = err.message; errEl.classList.add('show');
+      btn.disabled = false; btn.textContent = 'Create Account';
+    }
+  }
+
+  // Enter key support
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Enter') return;
+    if (document.getElementById('signinPanel').classList.contains('active')) handleSignIn();
+    else handleSignUp();
+  });
+
+  // Fix 2: Initialize correct tab based on URL hash
+  document.addEventListener('DOMContentLoaded', () => {
+    const hash = window.location.hash;
+    if (hash === '#signup') {
+      switchTab('signup');
+    } else {
+      switchTab('signin');
+    }
+  });
+</script>
+<!-- FORGOT PASSWORD MODAL -->
+<div id="fpOverlay" style="position:fixed;inset:0;z-index:200;background:rgba(0,0,0,0.4);backdrop-filter:blur(4px);display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity 0.25s" onclick="closeFP(event)">
+  <div style="background:white;border-radius:24px 24px 0 0;width:100%;max-width:480px;padding:28px 24px 44px;transform:translateY(40px);transition:transform 0.3s ease" id="fpModal">
+    <div style="width:36px;height:4px;background:#E5E7EB;border-radius:2px;margin:0 auto 20px"></div>
+    <h2 style="font-size:18px;font-weight:700;margin-bottom:6px">Reset Password</h2>
+    <p style="font-size:13px;color:#6B7280;margin-bottom:20px">Enter your email and we'll send you a reset link.</p>
+    <div id="fpError" style="background:#FEF2F2;border:1px solid #FECACA;color:#DC2626;padding:10px 14px;border-radius:10px;font-size:13px;margin-bottom:14px;display:none"></div>
+    <div id="fpSuccess" style="background:#F0FDF4;border:1px solid #BBF7D0;color:#16A34A;padding:10px 14px;border-radius:10px;font-size:13px;margin-bottom:14px;display:none"></div>
+    <div style="position:relative;margin-bottom:16px">
+      <span class="material-symbols-outlined" style="position:absolute;left:14px;top:50%;transform:translateY(-50%);font-size:18px;color:#9CA3AF">mail</span>
+      <input type="email" id="fpEmail" placeholder="your@email.com"
+             style="width:100%;padding:13px 16px 13px 44px;border:1.5px solid #E5E7EB;border-radius:12px;font-size:14px;font-family:inherit;outline:none;box-sizing:border-box"
+             onfocus="this.style.borderColor='#6B8E8E'" onblur="this.style.borderColor='#E5E7EB'"/>
+    </div>
+    <button onclick="sendReset()" id="fpBtn"
+            style="width:100%;padding:15px;background:#1F2937;color:white;border:none;border-radius:14px;font-size:15px;font-weight:600;font-family:inherit;cursor:pointer">
+      Send Reset Link
+    </button>
+  </div>
+</div>
+
+<script>
+  function openForgotPassword() {
+    const overlay = document.getElementById('fpOverlay');
+    const modal = document.getElementById('fpModal');
+    document.getElementById('fpError').style.display = 'none';
+    document.getElementById('fpSuccess').style.display = 'none';
+    document.getElementById('fpEmail').value = document.getElementById('siEmail').value || '';
+    overlay.style.opacity = '1'; overlay.style.pointerEvents = 'all';
+    modal.style.transform = 'translateY(0)';
+  }
+  function closeFP(e) {
+    if (e && e.target !== document.getElementById('fpOverlay')) return;
+    const overlay = document.getElementById('fpOverlay');
+    const modal = document.getElementById('fpModal');
+    overlay.style.opacity = '0'; overlay.style.pointerEvents = 'none';
+    modal.style.transform = 'translateY(40px)';
+  }
+  async function sendReset() {
+    const email = document.getElementById('fpEmail').value.trim();
+    const errEl = document.getElementById('fpError');
+    const sucEl = document.getElementById('fpSuccess');
+    const btn   = document.getElementById('fpBtn');
+    errEl.style.display = 'none'; sucEl.style.display = 'none';
+    if (!email) { errEl.textContent = 'Please enter your email.'; errEl.style.display = 'block'; return; }
+    btn.disabled = true; btn.textContent = 'Sending…';
+    try {
+      const { error } = await db.auth.resetPasswordForEmail(email, {
+        redirectTo: window.location.origin + '/pages/auth.html'
+      });
+      if (error) throw error;
+      sucEl.textContent = '✓ Reset link sent! Check your inbox.';
+      sucEl.style.display = 'block';
+      btn.textContent = 'Sent!';
+    } catch (err) {
+      errEl.textContent = err.message; errEl.style.display = 'block';
+      btn.disabled = false; btn.textContent = 'Send Reset Link';
+    }
+  }
+</script>
+
+</body>
+</html>

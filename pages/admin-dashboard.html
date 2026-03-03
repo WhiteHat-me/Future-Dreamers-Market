@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Admin Dashboard — FD Market</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script src="../js/config.js"></script>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'Inter',sans-serif;background:#F8FAFC;color:#1E293B;min-height:100dvh}
+
+    /* NAV */
+    nav{position:fixed;top:0;left:0;right:0;z-index:100;background:rgba(255,255,255,.92);backdrop-filter:blur(12px);border-bottom:1px solid #E2E8F0;padding:0 20px;height:56px;display:flex;align-items:center;justify-content:space-between}
+    .nav-brand{display:flex;align-items:center;gap:10px}
+    .brand-mark{width:32px;height:32px;border-radius:8px;background:linear-gradient(135deg,#546E7A,#78909C);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff}
+    .brand-name{font-size:16px;font-weight:600;color:#334155}
+    .brand-badge{font-size:10px;font-weight:600;letter-spacing:1px;background:#EFF6FF;color:#2563EB;padding:2px 8px;border-radius:4px}
+    .nav-actions{display:flex;align-items:center;gap:8px}
+
+    /* BUTTONS */
+    .btn-sm{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:8px;font-size:13px;font-weight:500;font-family:inherit;cursor:pointer;transition:all .2s;border:none}
+    .btn-primary{background:#1E293B;color:#fff}.btn-primary:hover{background:#334155}.btn-primary:disabled{opacity:.5;cursor:not-allowed}
+    .btn-ghost{background:transparent;color:#64748B;border:1px solid #E2E8F0}.btn-ghost:hover{background:#F1F5F9}
+    .btn-danger{background:#DC2626;color:#fff}.btn-danger:hover{background:#B91C1C}
+    .btn-warn{background:#D97706;color:#fff}.btn-warn:hover{background:#B45309}
+    .btn-success{background:#16A34A;color:#fff}.btn-success:hover{background:#15803D}
+
+    /* LAYOUT */
+    .layout{display:flex;padding-top:56px;min-height:100dvh}
+    .sidebar{width:220px;background:#fff;border-right:1px solid #E2E8F0;position:fixed;top:56px;left:0;bottom:0;padding:20px 12px;overflow-y:auto}
+    .sidebar-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;color:#64748B;font-size:14px;font-weight:500;cursor:pointer;transition:all .2s;margin-bottom:2px}
+    .sidebar-item:hover{background:#F8FAFC;color:#334155}
+    .sidebar-item.active{background:#F1F5F9;color:#1E293B;font-weight:600}
+    .sidebar-item.disabled{opacity:.4;cursor:default;pointer-events:none}
+    .sidebar-item .material-symbols-outlined{font-size:20px}
+    .sidebar-section{font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#94A3B8;padding:16px 12px 6px}
+    .main{margin-left:220px;padding:24px;flex:1}
+
+    /* STATS */
+    .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:24px}
+    .stat-card{background:#fff;border-radius:14px;padding:20px;border:1px solid #E2E8F0}
+    .stat-label{font-size:12px;font-weight:500;color:#94A3B8;margin-bottom:8px;text-transform:uppercase;letter-spacing:.5px}
+    .stat-value{font-size:28px;font-weight:700;color:#1E293B}
+    .stat-sub{font-size:12px;color:#64748B;margin-top:4px}
+
+    /* TOOLBAR */
+    .toolbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+    .toolbar h2{font-size:18px;font-weight:700}
+    .toolbar-actions{display:flex;gap:10px;align-items:center}
+    .search-box{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:8px 14px;width:220px}
+    .search-box input{border:none;outline:none;font-size:14px;font-family:inherit;color:#1E293B;background:transparent;width:100%}
+    .search-box .material-symbols-outlined{font-size:18px;color:#94A3B8}
+
+    /* TABLE */
+    .table-wrap{background:#fff;border-radius:16px;border:1px solid #E2E8F0;overflow:hidden}
+    table{width:100%;border-collapse:collapse}
+    thead{background:#F8FAFC;border-bottom:1px solid #E2E8F0}
+    th{padding:12px 16px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#94A3B8;text-align:left}
+    td{padding:14px 16px;font-size:14px;border-bottom:1px solid #F1F5F9;vertical-align:middle}
+    tr:last-child td{border-bottom:none}
+    tr:hover td{background:#FAFBFC}
+    .empty-row td{text-align:center;padding:60px;color:#94A3B8}
+
+    .product-thumb{width:48px;height:48px;border-radius:10px;object-fit:cover;background:#F1F5F9;flex-shrink:0}
+    .product-row-name{font-weight:500;color:#1E293B}
+    .product-row-desc{font-size:12px;color:#94A3B8;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px}
+    .gallery-badge{font-size:11px;background:#EFF6FF;color:#2563EB;padding:2px 6px;border-radius:4px;margin-left:6px;font-weight:600}
+
+    /* BADGES */
+    .badge{display:inline-flex;padding:3px 10px;border-radius:6px;font-size:12px;font-weight:600}
+    .badge-green{background:#F0FDF4;color:#16A34A}
+    .badge-orange{background:#FFF7ED;color:#EA580C}
+    .badge-red{background:#FEF2F2;color:#DC2626}
+    .badge-gray{background:#F1F5F9;color:#64748B}
+    .badge-blue{background:#EFF6FF;color:#2563EB}
+    .badge-purple{background:#FDF4FF;color:#7C3AED}
+    .coupon-code{font-family:monospace;font-size:13px;font-weight:700;letter-spacing:1px;background:#F1F5F9;padding:3px 8px;border-radius:5px}
+
+    /* ACTIONS */
+    .actions{display:flex;gap:6px}
+    .action-btn{width:32px;height:32px;border-radius:8px;border:1px solid #E2E8F0;background:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s;color:#64748B}
+    .action-btn:hover{border-color:#CBD5E1;background:#F8FAFC}
+    .action-btn.del:hover{border-color:#FCA5A5;background:#FEF2F2;color:#DC2626}
+    .action-btn.pause:hover{border-color:#FCD34D;background:#FFFBEB;color:#D97706}
+    .action-btn.play:hover{border-color:#86EFAC;background:#F0FDF4;color:#16A34A}
+    .action-btn .material-symbols-outlined{font-size:16px}
+
+    /* USAGE BAR */
+    .usage-wrap{display:flex;align-items:center;gap:6px}
+    .usage-bar{flex:1;height:4px;background:#F1F5F9;border-radius:2px;overflow:hidden;min-width:40px}
+    .usage-fill{height:100%;background:#546E7A;border-radius:2px;transition:width .4s}
+    .usage-num{font-size:12px;color:#64748B;white-space:nowrap}
+
+    /* MODAL */
+    .modal-overlay{position:fixed;inset:0;z-index:200;background:rgba(15,23,42,.5);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;pointer-events:none;transition:opacity .25s}
+    .modal-overlay.open{opacity:1;pointer-events:all}
+    .modal{background:#fff;border-radius:20px;width:100%;max-width:560px;max-height:90dvh;overflow-y:auto;padding:32px;transform:scale(.95);transition:transform .25s;box-shadow:0 20px 60px rgba(0,0,0,.15)}
+    .modal-overlay.open .modal{transform:scale(1)}
+    .modal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px}
+    .modal-title{font-size:18px;font-weight:700}
+    .modal-close{background:none;border:none;cursor:pointer;color:#94A3B8;padding:4px}.modal-close:hover{color:#1E293B}
+    .form-group{margin-bottom:16px}
+    label{display:block;font-size:13px;font-weight:500;color:#374151;margin-bottom:6px}
+    .label-hint{font-size:11px;color:#94A3B8;font-weight:400;margin-left:4px}
+    .form-input{width:100%;padding:11px 14px;border:1.5px solid #E2E8F0;border-radius:10px;font-size:14px;font-family:inherit;color:#1E293B;background:#FAFAFA;outline:none;transition:border-color .2s,background .2s}
+    .form-input:focus{border-color:#546E7A;background:#fff}
+    .form-input::placeholder{color:#CBD5E1}
+    .form-input:disabled{opacity:.5;cursor:not-allowed}
+    select.form-input{cursor:pointer}
+    textarea.form-input{resize:vertical;min-height:80px}
+    .form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+    .form-error{background:#FEF2F2;border:1px solid #FECACA;color:#DC2626;padding:10px 14px;border-radius:8px;font-size:13px;margin-top:8px;display:none}
+    .modal-footer{display:flex;gap:10px;justify-content:flex-end;margin-top:24px;padding-top:20px;border-top:1px solid #E2E8F0}
+
+    /* GALLERY MANAGER */
+    .gallery-manager{border:1.5px solid #E2E8F0;border-radius:12px;overflow:hidden;margin-top:4px}
+    .gm-section{padding:14px}
+    .gm-section+.gm-section{border-top:1px solid #F1F5F9}
+    .gm-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#64748B;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between}
+    .primary-preview{width:100%;height:140px;object-fit:cover;border-radius:8px;display:none;margin-top:8px;border:1px solid #E2E8F0}
+    .gallery-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:8px;margin-bottom:10px}
+    .gallery-thumb{position:relative;border-radius:8px;overflow:hidden;aspect-ratio:1;background:#F8FAFC;border:1.5px solid #E2E8F0}
+    .gallery-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+    .gallery-thumb-rm{position:absolute;top:3px;right:3px;width:18px;height:18px;background:rgba(220,38,38,.85);color:#fff;border:none;border-radius:50%;cursor:pointer;font-size:10px;display:flex;align-items:center;justify-content:center}
+    .gallery-thumb-rm:hover{background:#DC2626}
+    .gallery-add-row{display:flex;gap:8px}
+    .gallery-add-btn{flex-shrink:0;padding:10px 12px;background:#F1F5F9;color:#374151;border:1.5px solid #E2E8F0;border-radius:10px;cursor:pointer;font-size:13px;font-weight:500;font-family:inherit;display:flex;align-items:center;gap:4px;white-space:nowrap;transition:all .2s}
+    .gallery-add-btn:hover{background:#E2E8F0}
+    .gallery-empty{font-size:12px;color:#94A3B8;text-align:center;padding:14px;border:1.5px dashed #E2E8F0;border-radius:8px;margin-bottom:10px}
+
+    /* CONFIRM */
+    .confirm-box{position:fixed;inset:0;z-index:300;background:rgba(15,23,42,.5);display:none;align-items:center;justify-content:center;padding:20px}
+    .confirm-box.open{display:flex}
+    .confirm-dialog{background:#fff;border-radius:16px;padding:28px;max-width:340px;width:100%;text-align:center;box-shadow:0 20px 40px rgba(0,0,0,.15)}
+    .confirm-icon{font-size:36px;margin-bottom:10px}
+    .confirm-title{font-size:17px;font-weight:700;margin-bottom:8px}
+    .confirm-text{font-size:14px;color:#64748B;margin-bottom:24px;line-height:1.5}
+    .confirm-actions{display:flex;gap:10px}
+
+    /* TOAST */
+    .toast{position:fixed;bottom:24px;right:24px;z-index:400;background:#1E293B;color:#fff;padding:12px 20px;border-radius:10px;font-size:14px;font-weight:500;display:flex;align-items:center;gap:8px;transform:translateY(8px);opacity:0;pointer-events:none;transition:all .3s;max-width:320px}
+    .toast.show{opacity:1;transform:translateY(0)}
+    .toast.success .material-symbols-outlined{color:#4ADE80}
+    .toast.error   .material-symbols-outlined{color:#F87171}
+    .toast.warn    .material-symbols-outlined{color:#FCD34D}
+
+    /* SKELETON */
+    .skel{height:14px;border-radius:6px;background:linear-gradient(90deg,#F1F5F9 25%,#E2E8F0 50%,#F1F5F9 75%);background-size:200%;animation:shimmer 1.5s infinite}
+    .skeleton-row td{padding:14px 16px}
+    @keyframes shimmer{to{background-position:-200% 0}}
+
+    @media(max-width:768px){
+      .sidebar{display:none}
+      .main{margin-left:0}
+      .stats{grid-template-columns:1fr}
+      .form-row{grid-template-columns:1fr}
+      .search-box{width:140px}
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-brand">
+    <div class="brand-mark">FD</div>
+    <span class="brand-name">Market</span>
+    <span class="brand-badge">ADMIN</span>
+  </div>
+  <div class="nav-actions">
+    <a href="../index.html" class="btn-sm btn-ghost" style="text-decoration:none">
+      <span class="material-symbols-outlined" style="font-size:16px">store</span> View Store
+    </a>
+    <button class="btn-sm btn-ghost" onclick="handleSignOut()">
+      <span class="material-symbols-outlined" style="font-size:16px">logout</span> Sign Out
+    </button>
+  </div>
+</nav>
+
+<div class="layout">
+  <aside class="sidebar">
+    <div class="sidebar-section">Store</div>
+    <div class="sidebar-item active" id="navProducts" onclick="switchTab('products')">
+      <span class="material-symbols-outlined">inventory_2</span> Products
+    </div>
+    <div class="sidebar-item" id="navCoupons" onclick="switchTab('coupons')">
+      <span class="material-symbols-outlined">local_offer</span> Coupons
+    </div>
+    <div class="sidebar-item disabled">
+      <span class="material-symbols-outlined">receipt_long</span> Orders
+    </div>
+    <div class="sidebar-item disabled">
+      <span class="material-symbols-outlined">people</span> Customers
+    </div>
+    <div class="sidebar-section">Analytics</div>
+    <div class="sidebar-item disabled">
+      <span class="material-symbols-outlined">bar_chart</span> Reports
+    </div>
+  </aside>
+
+  <main class="main">
+
+    <!-- ═══════════ PRODUCTS PANEL ═══════════ -->
+    <div id="panelProducts">
+      <div class="stats">
+        <div class="stat-card">
+          <div class="stat-label">Total Products</div>
+          <div class="stat-value" id="statTotal">—</div>
+          <div class="stat-sub" id="statCategories">Loading…</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">In Stock</div>
+          <div class="stat-value" id="statInStock">—</div>
+          <div class="stat-sub">Units available</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Low Stock</div>
+          <div class="stat-value" id="statLowStock" style="color:#EA580C">—</div>
+          <div class="stat-sub">Items below 5 units</div>
+        </div>
+      </div>
+      <div class="toolbar">
+        <h2>Products</h2>
+        <div class="toolbar-actions">
+          <div class="search-box">
+            <span class="material-symbols-outlined">search</span>
+            <input type="text" placeholder="Search products…" id="searchInput" oninput="filterProducts()"/>
+          </div>
+          <button class="btn-sm btn-primary" onclick="openProductModal()">
+            <span class="material-symbols-outlined" style="font-size:16px">add</span> Add Product
+          </button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>Product</th><th>Category</th><th>Price</th><th>Stock</th><th>Actions</th>
+          </tr></thead>
+          <tbody id="tableBody">
+            <tr class="skeleton-row"><td colspan="5"><div class="skel" style="width:80%"></div></td></tr>
+            <tr class="skeleton-row"><td colspan="5"><div class="skel" style="width:60%"></div></td></tr>
+            <tr class="skeleton-row"><td colspan="5"><div class="skel" style="width:70%"></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ═══════════ COUPONS PANEL ═══════════ -->
+    <div id="panelCoupons" style="display:none">
+      <div class="stats">
+        <div class="stat-card">
+          <div class="stat-label">Total Coupons</div>
+          <div class="stat-value" id="cStatTotal">—</div>
+          <div class="stat-sub">All codes</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Active</div>
+          <div class="stat-value" id="cStatActive" style="color:#16A34A">—</div>
+          <div class="stat-sub">Currently usable</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Paused / Expired</div>
+          <div class="stat-value" id="cStatOff" style="color:#EA580C">—</div>
+          <div class="stat-sub">Not usable right now</div>
+        </div>
+      </div>
+      <div class="toolbar">
+        <h2>Coupons</h2>
+        <div class="toolbar-actions">
+          <div class="search-box">
+            <span class="material-symbols-outlined">search</span>
+            <input type="text" placeholder="Search coupons…" id="couponSearch" oninput="filterCoupons()"/>
+          </div>
+          <button class="btn-sm btn-primary" onclick="openCouponModal()">
+            <span class="material-symbols-outlined" style="font-size:16px">add</span> New Coupon
+          </button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>Code</th><th>Type</th><th>Discount</th><th>Uses</th><th>Expires</th><th>Status</th><th>Actions</th>
+          </tr></thead>
+          <tbody id="couponTableBody">
+            <tr class="skeleton-row"><td colspan="7"><div class="skel" style="width:80%"></div></td></tr>
+            <tr class="skeleton-row"><td colspan="7"><div class="skel" style="width:60%"></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- ═══════ PRODUCT MODAL ═══════ -->
+<div class="modal-overlay" id="productOverlay" onclick="closeProductModal(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 class="modal-title" id="productModalTitle">Add New Product</h3>
+      <button class="modal-close" onclick="closeProductModal()"><span class="material-symbols-outlined">close</span></button>
+    </div>
+    <form onsubmit="handleProductSubmit(event)">
+      <div class="form-group">
+        <label>Product Name *</label>
+        <input class="form-input" id="fName" type="text" placeholder="e.g. Ceramic Minimalist Vase" required/>
+      </div>
+      <div class="form-group">
+        <label>Description</label>
+        <textarea class="form-input" id="fDesc" placeholder="Describe the product…"></textarea>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Price ($) *</label>
+          <input class="form-input" id="fPrice" type="number" min="0" step="0.01" placeholder="0.00" required/>
+        </div>
+        <div class="form-group">
+          <label>Stock *</label>
+          <input class="form-input" id="fStock" type="number" min="0" placeholder="0" required/>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Category *</label>
+        <input class="form-input" id="fCategory" type="text" placeholder="e.g. Living, Kitchen, Bedroom" required/>
+      </div>
+
+      <!-- GALLERY MANAGER -->
+      <div class="form-group">
+        <label>Images <span class="label-hint">— primary required; add up to 8 gallery extras</span></label>
+        <div class="gallery-manager">
+          <!-- Primary -->
+          <div class="gm-section">
+            <div class="gm-label">Primary Image URL</div>
+            <input class="form-input" id="fImageUrl" type="url" placeholder="https://images.unsplash.com/…"
+                   oninput="onPrimaryInput(this.value)"/>
+            <img id="primaryPreview" class="primary-preview" alt="Preview"
+                 onerror="this.style.display='none'"/>
+          </div>
+          <!-- Gallery extras -->
+          <div class="gm-section">
+            <div class="gm-label">
+              <span>Extra Gallery Images</span>
+              <span id="galleryCount" style="font-weight:400;color:#94A3B8">0 / 8</span>
+            </div>
+            <div id="galleryGrid" class="gallery-grid"></div>
+            <div id="galleryEmpty" class="gallery-empty">
+              Add more angles — front, side, detail shots, lifestyle photos
+            </div>
+            <div class="gallery-add-row">
+              <input class="form-input" id="galleryInput" type="url"
+                     placeholder="Paste image URL then click Add…"
+                     onkeydown="if(event.key==='Enter'){event.preventDefault();addGalleryUrl()}"/>
+              <button type="button" class="gallery-add-btn" onclick="addGalleryUrl()">
+                <span class="material-symbols-outlined" style="font-size:16px">add_photo_alternate</span> Add
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="productError" class="form-error"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn-sm btn-ghost" onclick="closeProductModal()">Cancel</button>
+        <button type="submit" class="btn-sm btn-primary" id="productSubmitBtn">Add Product</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ═══════ COUPON MODAL ═══════ -->
+<div class="modal-overlay" id="couponOverlay" onclick="closeCouponModal(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 class="modal-title" id="couponModalTitle">New Coupon</h3>
+      <button class="modal-close" onclick="closeCouponModal()"><span class="material-symbols-outlined">close</span></button>
+    </div>
+    <form onsubmit="handleCouponSubmit(event)">
+      <div class="form-row">
+        <div class="form-group">
+          <label>Code * <span class="label-hint">— uppercase, no spaces</span></label>
+          <input class="form-input" id="cCode" type="text" placeholder="e.g. SUMMER20" maxlength="30" required
+                 oninput="this.value=this.value.toUpperCase().replace(/\s/g,'')"/>
+        </div>
+        <div class="form-group">
+          <label>Discount Type *</label>
+          <select class="form-input" id="cType" onchange="onCouponTypeChange()">
+            <option value="percent">Percentage off (%)</option>
+            <option value="fixed">Fixed amount ($)</option>
+            <option value="shipping">Free shipping</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row" id="cValueRow">
+        <div class="form-group">
+          <label id="cValueLbl">Discount Value *</label>
+          <input class="form-input" id="cValue" type="number" min="0" step="0.01" placeholder="e.g. 20" required/>
+        </div>
+        <div class="form-group">
+          <label>Min. Order ($) <span class="label-hint">— 0 = no minimum</span></label>
+          <input class="form-input" id="cMinOrder" type="number" min="0" step="0.01" placeholder="0.00"/>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Max Uses <span class="label-hint">— 0 = unlimited</span></label>
+          <input class="form-input" id="cMaxUses" type="number" min="0" placeholder="0"/>
+        </div>
+        <div class="form-group">
+          <label>Expiry Date <span class="label-hint">— optional</span></label>
+          <input class="form-input" id="cExpiry" type="date"/>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Description <span class="label-hint">— shown to shoppers on checkout</span></label>
+        <input class="form-input" id="cDesc" type="text" placeholder="e.g. 20% off your entire order"/>
+      </div>
+      <div class="form-group" style="display:flex;align-items:center;gap:10px">
+        <input type="checkbox" id="cActive" checked style="width:16px;height:16px;accent-color:#546E7A;cursor:pointer"/>
+        <label for="cActive" style="margin:0;cursor:pointer;font-weight:400">Active immediately after saving</label>
+      </div>
+      <div id="couponError" class="form-error"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn-sm btn-ghost" onclick="closeCouponModal()">Cancel</button>
+        <button type="submit" class="btn-sm btn-primary" id="couponSubmitBtn">Create Coupon</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ═══════ CONFIRM DIALOG ═══════ -->
+<div class="confirm-box" id="confirmBox">
+  <div class="confirm-dialog">
+    <div class="confirm-icon" id="confirmIcon">🗑️</div>
+    <div class="confirm-title" id="confirmTitle">Confirm</div>
+    <div class="confirm-text" id="confirmText"></div>
+    <div class="confirm-actions">
+      <button class="btn-sm btn-ghost" style="flex:1" onclick="closeConfirm()">Cancel</button>
+      <button class="btn-sm btn-danger" style="flex:1" id="confirmOkBtn" onclick="runConfirm()">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">
+  <span class="material-symbols-outlined" id="toastIcon">check_circle</span>
+  <span id="toastMsg"></span>
+</div>
+
+<script>
+const { createClient } = supabase;
+const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+// ── STATE ──────────────────────────────────────────────────────
+let products         = [];
+let coupons          = [];
+let editingProductId = null;
+let editingCouponId  = null;
+let galleryUrls      = [];   // extra images for the product form
+let confirmCb        = null;
+let realtimeSub      = null;
+
+// ══════════════════════════════════════════════════════════════
+// INIT & AUTH
+// ══════════════════════════════════════════════════════════════
+async function init() {
+  const { data:{ session } } = await db.auth.getSession();
+  if (!session) { location.href = 'admin-login.html'; return; }
+  if (!ADMIN_EMAILS.includes(session.user.email)) {
+    await db.auth.signOut();
+    alert('Access denied. Your account does not have admin privileges.');
+    location.href = 'admin-login.html';
+    return;
+  }
+  await loadProducts();
+  await loadCoupons();
+  subscribeRealtime();
+}
+
+async function handleSignOut() {
+  await db.auth.signOut();
+  location.href = 'admin-login.html';
+}
+
+// ══════════════════════════════════════════════════════════════
+// TAB SWITCHING
+// ══════════════════════════════════════════════════════════════
+function switchTab(tab) {
+  document.getElementById('panelProducts').style.display = tab === 'products' ? '' : 'none';
+  document.getElementById('panelCoupons').style.display  = tab === 'coupons'  ? '' : 'none';
+  document.getElementById('navProducts').classList.toggle('active', tab === 'products');
+  document.getElementById('navCoupons').classList.toggle('active',  tab === 'coupons');
+}
+
+// ══════════════════════════════════════════════════════════════
+// PRODUCTS — CRUD
+// ══════════════════════════════════════════════════════════════
+async function loadProducts() {
+  const { data, error } = await db.from('products').select('*').order('created_at', { ascending: false });
+  if (error) { showToast('Failed to load products: ' + error.message, 'error'); return; }
+  products = data || [];
+  updateProductStats();
+  renderProductTable(products);
+}
+
+function subscribeRealtime() {
+  if (realtimeSub) db.removeChannel(realtimeSub);
+  realtimeSub = db.channel('admin-products')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'products' }, () => loadProducts())
+    .subscribe();
+}
+
+function updateProductStats() {
+  const cats    = [...new Set(products.map(p => p.category))].length;
+  const inStock = products.reduce((s, p) => s + (p.stock || 0), 0);
+  const low     = products.filter(p => p.stock > 0 && p.stock < 5).length;
+  document.getElementById('statTotal').textContent      = products.length;
+  document.getElementById('statCategories').textContent = `Across ${cats} categor${cats !== 1 ? 'ies' : 'y'}`;
+  document.getElementById('statInStock').textContent    = inStock;
+  document.getElementById('statLowStock').textContent   = low;
+}
+
+function renderProductTable(list) {
+  const tbody = document.getElementById('tableBody');
+  if (!list.length) {
+    tbody.innerHTML = `<tr class="empty-row"><td colspan="5">
+      <span class="material-symbols-outlined" style="font-size:40px;display:block;margin-bottom:10px">inventory_2</span>
+      No products found.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = list.map(p => {
+    const sc = p.stock === 0 ? 'badge-red' : p.stock < 5 ? 'badge-orange' : 'badge-green';
+    const st = p.stock === 0 ? 'Out of stock' : p.stock < 5 ? `${p.stock} left` : `${p.stock} in stock`;
+    const gallery = Array.isArray(p.image_gallery) ? p.image_gallery : [];
+    const galBadge = gallery.length
+      ? `<span class="gallery-badge" title="${gallery.length} extra image${gallery.length>1?'s':''}">+${gallery.length} imgs</span>` : '';
+    return `<tr>
+      <td>
+        <div style="display:flex;align-items:center;gap:12px">
+          <img class="product-thumb"
+               src="${p.image_url||'https://placehold.co/48x48/F1F5F9/94A3B8?text=FD'}"
+               onerror="this.src='https://placehold.co/48x48/F1F5F9/94A3B8?text=FD'" alt="${p.name}"/>
+          <div>
+            <div class="product-row-name">${p.name}${galBadge}</div>
+            <div class="product-row-desc">${p.description||'—'}</div>
+          </div>
+        </div>
+      </td>
+      <td><span class="badge badge-blue">${p.category}</span></td>
+      <td><strong>$${parseFloat(p.price).toFixed(2)}</strong></td>
+      <td><span class="badge ${sc}">${st}</span></td>
+      <td>
+        <div class="actions">
+          <button class="action-btn" title="Edit" onclick="openProductModal('${p.id}')">
+            <span class="material-symbols-outlined">edit</span>
+          </button>
+          <button class="action-btn del" title="Delete" onclick="promptDelete('product','${p.id}','${p.name.replace(/'/g,"\\'")}')">
+            <span class="material-symbols-outlined">delete</span>
+          </button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function filterProducts() {
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  renderProductTable(products.filter(p =>
+    p.name.toLowerCase().includes(q) ||
+    p.category.toLowerCase().includes(q) ||
+    (p.description||'').toLowerCase().includes(q)
+  ));
+}
+
+// ── Product Modal ──────────────────────────────────────────────
+function openProductModal(id = null) {
+  editingProductId = id;
+  galleryUrls = [];
+  const editing = id ? products.find(x => x.id === id) : null;
+  document.getElementById('productModalTitle').textContent = id ? 'Edit Product' : 'Add New Product';
+  document.getElementById('productSubmitBtn').textContent  = id ? 'Save Changes' : 'Add Product';
+  document.getElementById('productError').style.display   = 'none';
+
+  // Reset form
+  ['fName','fDesc','fPrice','fStock','fCategory','fImageUrl','galleryInput'].forEach(i => {
+    const el = document.getElementById(i);
+    if (el) el.value = '';
+  });
+  document.getElementById('primaryPreview').style.display = 'none';
+
+  if (editing) {
+    document.getElementById('fName').value     = editing.name;
+    document.getElementById('fDesc').value     = editing.description || '';
+    document.getElementById('fPrice').value    = editing.price;
+    document.getElementById('fStock').value    = editing.stock;
+    document.getElementById('fCategory').value = editing.category;
+    document.getElementById('fImageUrl').value = editing.image_url || '';
+    onPrimaryInput(editing.image_url || '');
+    galleryUrls = Array.isArray(editing.image_gallery) ? [...editing.image_gallery] : [];
+  }
+  renderGalleryGrid();
+  document.getElementById('productOverlay').classList.add('open');
+}
+
+function closeProductModal(e) {
+  if (e && e.target !== document.getElementById('productOverlay')) return;
+  document.getElementById('productOverlay').classList.remove('open');
+  editingProductId = null;
+  galleryUrls = [];
+}
+
+function onPrimaryInput(url) {
+  const img = document.getElementById('primaryPreview');
+  if (url && url.startsWith('http')) {
+    img.src = url;
+    img.style.display = 'block';
+    img.onerror = () => img.style.display = 'none';
+  } else {
+    img.style.display = 'none';
+  }
+}
+
+function addGalleryUrl() {
+  const input = document.getElementById('galleryInput');
+  const url   = input.value.trim();
+  if (!url)                       { showToast('Enter a URL first', 'warn'); return; }
+  if (!url.startsWith('http'))    { showToast('URL must start with http', 'error'); return; }
+  if (galleryUrls.includes(url))  { showToast('Already in gallery', 'warn'); return; }
+  if (galleryUrls.length >= 8)    { showToast('Maximum 8 gallery images', 'warn'); return; }
+  galleryUrls.push(url);
+  input.value = '';
+  renderGalleryGrid();
+}
+
+function removeGalleryUrl(idx) {
+  galleryUrls.splice(idx, 1);
+  renderGalleryGrid();
+}
+
+function renderGalleryGrid() {
+  const grid  = document.getElementById('galleryGrid');
+  const empty = document.getElementById('galleryEmpty');
+  const count = document.getElementById('galleryCount');
+  count.textContent = `${galleryUrls.length} / 8`;
+  if (!galleryUrls.length) {
+    grid.innerHTML = ''; empty.style.display = 'block'; return;
+  }
+  empty.style.display = 'none';
+  grid.innerHTML = galleryUrls.map((url, i) => `
+    <div class="gallery-thumb">
+      <img src="${url}" loading="lazy" onerror="this.parentElement.style.borderColor='#FCA5A5'" alt="img ${i+1}"/>
+      <button type="button" class="gallery-thumb-rm" onclick="removeGalleryUrl(${i})">✕</button>
+    </div>`).join('');
+}
+
+async function handleProductSubmit(e) {
+  e.preventDefault();
+  const btn = document.getElementById('productSubmitBtn');
+  const err = document.getElementById('productError');
+  err.style.display = 'none';
+  btn.disabled = true; btn.textContent = 'Saving…';
+
+  const payload = {
+    name:          document.getElementById('fName').value.trim(),
+    description:   document.getElementById('fDesc').value.trim() || null,
+    price:         parseFloat(document.getElementById('fPrice').value),
+    stock:         parseInt(document.getElementById('fStock').value),
+    category:      document.getElementById('fCategory').value.trim(),
+    image_url:     document.getElementById('fImageUrl').value.trim() || null,
+    image_gallery: galleryUrls,
+  };
+
+  try {
+    if (editingProductId) {
+      const { error } = await db.from('products').update(payload).eq('id', editingProductId);
+      if (error) throw error;
+      showToast('Product updated!', 'success');
+    } else {
+      const { error } = await db.from('products').insert([payload]);
+      if (error) throw error;
+      showToast('Product added!', 'success');
+    }
+    document.getElementById('productOverlay').classList.remove('open');
+    galleryUrls = [];
+    await loadProducts();
+  } catch(ex) {
+    err.textContent = ex.message; err.style.display = 'block';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = editingProductId ? 'Save Changes' : 'Add Product';
+  }
+}
+
+// ══════════════════════════════════════════════════════════════
+// COUPONS — CRUD
+// ══════════════════════════════════════════════════════════════
+async function loadCoupons() {
+  const { data, error } = await db.from('coupons').select('*').order('created_at', { ascending: false });
+  if (error) {
+    document.getElementById('couponTableBody').innerHTML = `
+      <tr class="empty-row"><td colspan="7">
+        <span class="material-symbols-outlined" style="font-size:32px;display:block;margin-bottom:8px">table_chart</span>
+        <strong style="display:block;margin-bottom:4px">Coupons table not found</strong>
+        <span style="font-size:13px">Run the SQL from SETUP.md to create the <code>coupons</code> table first.</span>
+      </td></tr>`;
+    ['cStatTotal','cStatActive','cStatOff'].forEach(id =>
+      document.getElementById(id).textContent = '—');
+    return;
+  }
+  coupons = data || [];
+  updateCouponStats();
+  renderCouponTable(coupons);
+}
+
+function updateCouponStats() {
+  const now    = new Date();
+  const active = coupons.filter(c => c.active && (!c.expires_at || new Date(c.expires_at) > now)).length;
+  document.getElementById('cStatTotal').textContent  = coupons.length;
+  document.getElementById('cStatActive').textContent = active;
+  document.getElementById('cStatOff').textContent    = coupons.length - active;
+}
+
+function renderCouponTable(list) {
+  const tbody = document.getElementById('couponTableBody');
+  if (!list.length) {
+    tbody.innerHTML = `<tr class="empty-row"><td colspan="7">
+      <span class="material-symbols-outlined" style="font-size:40px;display:block;margin-bottom:10px">local_offer</span>
+      No coupons yet. Click "New Coupon" to create one.</td></tr>`;
+    return;
+  }
+  const now = new Date();
+  tbody.innerHTML = list.map(c => {
+    const expired   = c.expires_at && new Date(c.expires_at) < now;
+    const isActive  = c.active && !expired;
+    const statusCls = isActive ? 'badge-green' : expired ? 'badge-gray' : 'badge-orange';
+    const statusTxt = isActive ? 'Active' : expired ? 'Expired' : 'Paused';
+
+    const typeCls = c.type === 'percent' ? 'badge-blue' : c.type === 'fixed' ? 'badge-green' : 'badge-purple';
+    const typeTxt = c.type === 'percent' ? '% off' : c.type === 'fixed' ? '$ off' : 'Free ship';
+
+    const discTxt = c.type === 'shipping' ? 'Free shipping'
+      : c.type === 'percent' ? `${c.value}% off` : `$${parseFloat(c.value).toFixed(2)} off`;
+
+    const uses    = c.use_count || 0;
+    const maxU    = c.max_uses  || 0;
+    const usePct  = maxU ? Math.min(100, Math.round(uses / maxU * 100)) : 0;
+    const useTxt  = maxU ? `${uses} / ${maxU}` : `${uses}`;
+
+    const expTxt = c.expires_at
+      ? new Date(c.expires_at).toLocaleDateString('en-US', {month:'short',day:'numeric',year:'numeric'})
+      : '—';
+
+    return `<tr>
+      <td><span class="coupon-code">${c.code}</span></td>
+      <td><span class="badge ${typeCls}">${typeTxt}</span></td>
+      <td>
+        <strong>${discTxt}</strong>
+        ${c.min_order > 0 ? `<br><span style="font-size:11px;color:#94A3B8">Min $${c.min_order}</span>` : ''}
+      </td>
+      <td>
+        <div class="usage-wrap">
+          <div class="usage-bar"><div class="usage-fill" style="width:${usePct}%"></div></div>
+          <span class="usage-num">${useTxt}</span>
+        </div>
+      </td>
+      <td style="font-size:13px;color:${expired?'#EA580C':'inherit'}">${expTxt}</td>
+      <td><span class="badge ${statusCls}">${statusTxt}</span></td>
+      <td>
+        <div class="actions">
+          <button class="action-btn" title="Edit" onclick="openCouponModal('${c.id}')">
+            <span class="material-symbols-outlined">edit</span>
+          </button>
+          <button class="action-btn ${c.active ? 'pause' : 'play'}"
+                  title="${c.active ? 'Pause coupon' : 'Activate coupon'}"
+                  onclick="toggleCouponStatus('${c.id}',${c.active})">
+            <span class="material-symbols-outlined">${c.active ? 'pause' : 'play_arrow'}</span>
+          </button>
+          <button class="action-btn del" title="Delete" onclick="promptDelete('coupon','${c.id}','${c.code}')">
+            <span class="material-symbols-outlined">delete</span>
+          </button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function filterCoupons() {
+  const q = document.getElementById('couponSearch').value.toLowerCase();
+  renderCouponTable(coupons.filter(c =>
+    c.code.toLowerCase().includes(q) ||
+    (c.description||'').toLowerCase().includes(q) ||
+    c.type.toLowerCase().includes(q)
+  ));
+}
+
+// ── Coupon Modal ───────────────────────────────────────────────
+function openCouponModal(id = null) {
+  editingCouponId = id;
+  const c = id ? coupons.find(x => x.id === id) : null;
+  document.getElementById('couponModalTitle').textContent = id ? 'Edit Coupon' : 'New Coupon';
+  document.getElementById('couponSubmitBtn').textContent  = id ? 'Save Changes' : 'Create Coupon';
+  document.getElementById('couponError').style.display   = 'none';
+
+  // Reset
+  ['cCode','cValue','cMinOrder','cMaxUses','cDesc','cExpiry'].forEach(i => {
+    document.getElementById(i).value = '';
+  });
+  document.getElementById('cType').value   = 'percent';
+  document.getElementById('cActive').checked = true;
+  onCouponTypeChange();
+
+  if (c) {
+    document.getElementById('cCode').value     = c.code;
+    document.getElementById('cType').value     = c.type;
+    document.getElementById('cValue').value    = c.value;
+    document.getElementById('cMinOrder').value = c.min_order || '';
+    document.getElementById('cMaxUses').value  = c.max_uses  || '';
+    document.getElementById('cDesc').value     = c.description || '';
+    document.getElementById('cActive').checked = c.active;
+    if (c.expires_at) document.getElementById('cExpiry').value = c.expires_at.split('T')[0];
+    onCouponTypeChange();
+  }
+  document.getElementById('couponOverlay').classList.add('open');
+}
+
+function closeCouponModal(e) {
+  if (e && e.target !== document.getElementById('couponOverlay')) return;
+  document.getElementById('couponOverlay').classList.remove('open');
+  editingCouponId = null;
+}
+
+function onCouponTypeChange() {
+  const type  = document.getElementById('cType').value;
+  const valEl = document.getElementById('cValue');
+  const lbl   = document.getElementById('cValueLbl');
+  const row   = document.getElementById('cValueRow');
+  if (type === 'shipping') {
+    valEl.disabled = true; valEl.value = '0';
+    row.style.opacity = '0.4';
+    lbl.textContent = 'Discount Value (N/A)';
+  } else {
+    valEl.disabled = false;
+    row.style.opacity = '1';
+    lbl.textContent = type === 'percent' ? 'Discount (%) *' : 'Discount Amount ($) *';
+  }
+}
+
+async function handleCouponSubmit(e) {
+  e.preventDefault();
+  const btn = document.getElementById('couponSubmitBtn');
+  const err = document.getElementById('couponError');
+  err.style.display = 'none';
+
+  const type  = document.getElementById('cType').value;
+  const value = parseFloat(document.getElementById('cValue').value) || 0;
+  if (type === 'percent' && (value <= 0 || value > 100)) {
+    err.textContent = 'Percentage must be between 1 and 100.';
+    err.style.display = 'block'; return;
+  }
+  if (type === 'fixed' && value <= 0) {
+    err.textContent = 'Fixed discount must be greater than $0.';
+    err.style.display = 'block'; return;
+  }
+
+  const code   = document.getElementById('cCode').value.trim();
+  const expiry = document.getElementById('cExpiry').value;
+  const payload = {
+    code,
+    type,
+    value,
+    min_order:   parseFloat(document.getElementById('cMinOrder').value) || 0,
+    max_uses:    parseInt(document.getElementById('cMaxUses').value)    || 0,
+    description: document.getElementById('cDesc').value.trim() || null,
+    active:      document.getElementById('cActive').checked,
+    expires_at:  expiry ? new Date(expiry).toISOString() : null,
+  };
+
+  btn.disabled = true; btn.textContent = 'Saving…';
+  try {
+    if (editingCouponId) {
+      const { error } = await db.from('coupons').update(payload).eq('id', editingCouponId);
+      if (error) throw error;
+      showToast('Coupon updated!', 'success');
+    } else {
+      const { error } = await db.from('coupons').insert([payload]);
+      if (error) throw error;
+      showToast('Coupon created!', 'success');
+    }
+    document.getElementById('couponOverlay').classList.remove('open');
+    await loadCoupons();
+  } catch(ex) {
+    err.textContent = ex.message.includes('duplicate') ? `Code "${code}" already exists.` : ex.message;
+    err.style.display = 'block';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = editingCouponId ? 'Save Changes' : 'Create Coupon';
+  }
+}
+
+async function toggleCouponStatus(id, currentlyActive) {
+  const { error } = await db.from('coupons').update({ active: !currentlyActive }).eq('id', id);
+  if (error) { showToast('Failed: ' + error.message, 'error'); return; }
+  showToast(currentlyActive ? 'Coupon paused ⏸' : 'Coupon activated ✓', currentlyActive ? 'warn' : 'success');
+  await loadCoupons();
+}
+
+// ══════════════════════════════════════════════════════════════
+// SHARED CONFIRM DIALOG
+// ══════════════════════════════════════════════════════════════
+function promptDelete(type, id, name) {
+  const configs = {
+    product: {
+      icon: '🗑️',
+      title: 'Delete Product?',
+      text: `"${name}" will be permanently removed from the store.`,
+      btn: 'Delete Product',
+    },
+    coupon: {
+      icon: '🏷️',
+      title: 'Delete Coupon?',
+      text: `Code "${name}" will be permanently deleted. Shoppers won't be able to use it.`,
+      btn: 'Delete Coupon',
+    },
+  };
+  const cfg = configs[type];
+  document.getElementById('confirmIcon').textContent  = cfg.icon;
+  document.getElementById('confirmTitle').textContent = cfg.title;
+  document.getElementById('confirmText').textContent  = cfg.text;
+  document.getElementById('confirmOkBtn').textContent = cfg.btn;
+
+  confirmCb = async () => {
+    const table = type === 'product' ? 'products' : 'coupons';
+    const { error } = await db.from(table).delete().eq('id', id);
+    if (error) { showToast('Delete failed: ' + error.message, 'error'); return; }
+    showToast(`${type === 'product' ? 'Product' : 'Coupon'} deleted.`, 'success');
+    if (type === 'product') await loadProducts();
+    else await loadCoupons();
+  };
+  document.getElementById('confirmBox').classList.add('open');
+}
+
+function closeConfirm() {
+  confirmCb = null;
+  document.getElementById('confirmBox').classList.remove('open');
+}
+async function runConfirm() {
+  const cb = confirmCb;
+  closeConfirm();
+  if (cb) await cb();
+}
+
+// ══════════════════════════════════════════════════════════════
+// TOAST
+// ══════════════════════════════════════════════════════════════
+function showToast(msg, type = 'success') {
+  const t    = document.getElementById('toast');
+  const icon = document.getElementById('toastIcon');
+  document.getElementById('toastMsg').textContent = msg;
+  icon.textContent = type === 'error' ? 'error' : type === 'warn' ? 'warning' : 'check_circle';
+  t.className = `toast ${type} show`;
+  clearTimeout(window._tt);
+  window._tt = setTimeout(() => t.classList.remove('show'), 3500);
+}
+
+init();
+</script>
+</body>
+</html>

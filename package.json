@@ -1,0 +1,12 @@
+{
+  "name": "fd-market",
+  "version": "1.0.0",
+  "description": "FD Market — A minimal e-commerce storefront",
+  "scripts": {
+    "build": "node build.js",
+    "dev": "python3 server.py"
+  },
+  "engines": {
+    "node": ">=14"
+  }
+}

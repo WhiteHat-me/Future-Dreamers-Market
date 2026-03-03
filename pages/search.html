@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Search — FD Market</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script src="../js/config.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #F6F8F6; color: #1F2937;
+      max-width: 480px; margin: 0 auto;
+      min-height: 100dvh; display: flex; flex-direction: column;
+    }
+
+    /* ── HEADER / SEARCH BAR ── */
+    .search-header {
+      position: sticky; top: 0; z-index: 50;
+      background: rgba(246,248,246,0.92); backdrop-filter: blur(14px);
+      padding: 16px 20px 12px;
+      border-bottom: 1px solid #E5E7EB;
+    }
+    .search-bar {
+      display: flex; align-items: center; gap: 10px;
+      background: white; border-radius: 14px;
+      padding: 0 14px; height: 52px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+      border: 1.5px solid transparent;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .search-bar:focus-within {
+      border-color: #6B8E8E;
+      box-shadow: 0 2px 16px rgba(107,142,142,0.18);
+    }
+    .search-bar .material-symbols-outlined { font-size: 22px; color: #9CA3AF; flex-shrink: 0; transition: color 0.2s; }
+    .search-bar:focus-within .search-icon { color: #6B8E8E; }
+    #searchInput {
+      flex: 1; border: none; outline: none;
+      font-size: 15px; font-family: inherit; color: #1F2937;
+      background: transparent;
+    }
+    #searchInput::placeholder { color: #C4C9D0; }
+    .clear-btn {
+      background: none; border: none; cursor: pointer;
+      color: #C4C9D0; display: none; padding: 4px;
+      transition: color 0.15s;
+    }
+    .clear-btn:hover { color: #6B7280; }
+    .clear-btn.visible { display: flex; align-items: center; }
+
+    /* ── FILTER ROW ── */
+    .filter-row {
+      display: flex; gap: 8px; padding: 12px 20px 8px;
+      overflow-x: auto; scrollbar-width: none; -ms-overflow-style: none;
+    }
+    .filter-row::-webkit-scrollbar { display: none; }
+    .filter-chip {
+      flex-shrink: 0; display: inline-flex; align-items: center; gap: 5px;
+      padding: 7px 14px; border-radius: 9999px; font-size: 13px; font-weight: 500;
+      background: white; border: 1.5px solid #E5E7EB; color: #6B7280;
+      cursor: pointer; transition: all 0.2s; white-space: nowrap;
+    }
+    .filter-chip:hover { border-color: #6B8E8E; color: #6B8E8E; }
+    .filter-chip.active { background: #1F2937; color: white; border-color: #1F2937; }
+    .filter-chip .material-symbols-outlined { font-size: 14px; }
+
+    /* SORT DROPDOWN */
+    .sort-wrap { position: relative; }
+    .sort-dropdown {
+      display: none; position: absolute; top: calc(100% + 8px); right: 0;
+      background: white; border: 1px solid #E5E7EB; border-radius: 14px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.10); min-width: 180px; z-index: 100;
+      overflow: hidden;
+    }
+    .sort-dropdown.open { display: block; }
+    .sort-option {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 16px; font-size: 14px; cursor: pointer; transition: background 0.15s;
+      color: #374151;
+    }
+    .sort-option:hover { background: #F9FAFB; }
+    .sort-option.active { color: #1F2937; font-weight: 600; }
+    .sort-option .material-symbols-outlined { font-size: 16px; color: #6B8E8E; }
+
+    /* ── MAIN CONTENT ── */
+    main { flex: 1; padding: 0 0 100px; }
+
+    /* STATE: idle (no query) */
+    .discovery-section { padding: 8px 0 0; }
+    .section-header { display: flex; justify-content: space-between; align-items: center; padding: 16px 20px 10px; }
+    .section-title { font-size: 16px; font-weight: 700; color: #1F2937; }
+
+    /* POPULAR CHIPS */
+    .popular-scroll {
+      display: flex; gap: 8px; padding: 0 20px 4px;
+      overflow-x: auto; scrollbar-width: none; -ms-overflow-style: none;
+    }
+    .popular-scroll::-webkit-scrollbar { display: none; }
+    .popular-chip {
+      flex-shrink: 0; padding: 8px 16px; border-radius: 9999px;
+      background: white; border: 1.5px solid #E5E7EB;
+      font-size: 13px; font-weight: 500; color: #374151;
+      cursor: pointer; transition: all 0.2s;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+    }
+    .popular-chip:hover { border-color: #6B8E8E; color: #6B8E8E; background: #F0F9F9; }
+
+    /* CATEGORY ICONS */
+    .category-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      gap: 12px; padding: 4px 20px 16px;
+    }
+    .category-icon-item {
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+      cursor: pointer;
+    }
+    .category-icon-box {
+      width: 60px; height: 60px; border-radius: 16px;
+      background: white; border: 1.5px solid #F3F4F6;
+      display: flex; align-items: center; justify-content: center;
+      color: #6B7280; transition: all 0.2s;
+      box-shadow: 0 1px 6px rgba(0,0,0,0.05);
+    }
+    .category-icon-item:hover .category-icon-box {
+      border-color: #A9C4C4; color: #6B8E8E;
+      box-shadow: 0 4px 16px rgba(107,142,142,0.15);
+    }
+    .category-icon-box .material-symbols-outlined { font-size: 26px; }
+    .category-icon-label { font-size: 11px; font-weight: 500; color: #6B7280; text-align: center; }
+
+    /* TRENDING GRID */
+    .trending-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr);
+      gap: 14px; padding: 4px 20px 16px;
+    }
+    .trending-card {
+      background: white; border-radius: 16px; overflow: hidden;
+      box-shadow: 0 1px 6px rgba(0,0,0,0.06);
+      cursor: pointer; transition: transform 0.25s, box-shadow 0.25s;
+      text-decoration: none; color: inherit; display: block;
+    }
+    .trending-card:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(0,0,0,0.10); }
+    .trending-img-wrap {
+      aspect-ratio: 4/5; background: #F3F4F6; overflow: hidden; position: relative;
+    }
+    .trending-img-wrap img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.4s ease; }
+    .trending-card:hover .trending-img-wrap img { transform: scale(1.06); }
+    .wishlist-btn {
+      position: absolute; top: 10px; right: 10px;
+      width: 30px; height: 30px; border-radius: 50%;
+      background: rgba(255,255,255,0.85); backdrop-filter: blur(4px);
+      border: none; cursor: pointer; display: flex; align-items: center;
+      justify-content: center; color: #9CA3AF; transition: color 0.2s;
+    }
+    .wishlist-btn:hover { color: #EF4444; }
+    .wishlist-btn.active { color: #EF4444; background: rgba(255,241,242,0.9); }
+    .trending-info { padding: 10px 12px 12px; }
+    .trending-name { font-size: 13px; font-weight: 500; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .trending-cat { font-size: 11px; color: #9CA3AF; margin-bottom: 6px; }
+    .trending-footer { display: flex; align-items: center; justify-content: space-between; }
+    .trending-price { font-size: 14px; font-weight: 700; }
+    .add-mini {
+      width: 26px; height: 26px; border-radius: 50%; border: none;
+      background: #1F2937; color: white; font-size: 16px; line-height: 1;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: background 0.2s, transform 0.15s; flex-shrink: 0;
+    }
+    .add-mini:hover { background: #6B8E8E; transform: scale(1.1); }
+
+    /* ── RESULTS ── */
+    #resultsSection { display: none; padding: 0; }
+    .results-meta {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 20px 4px;
+    }
+    .results-count { font-size: 13px; color: #6B7280; }
+    .results-count strong { color: #1F2937; }
+
+    .results-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr);
+      gap: 14px; padding: 8px 20px;
+    }
+    .result-card {
+      background: white; border-radius: 16px; overflow: hidden;
+      box-shadow: 0 1px 6px rgba(0,0,0,0.06);
+      cursor: pointer; transition: transform 0.25s, box-shadow 0.25s;
+      text-decoration: none; color: inherit; display: block;
+      animation: fadeInCard 0.3s ease both;
+    }
+    .result-card:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(0,0,0,0.10); }
+    @keyframes fadeInCard { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    .result-img-wrap { aspect-ratio: 1; background: #F3F4F6; overflow: hidden; }
+    .result-img-wrap img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.4s; }
+    .result-card:hover .result-img-wrap img { transform: scale(1.06); }
+    .result-info { padding: 10px 12px 12px; }
+    .result-cat { font-size: 10px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: #6B8E8E; margin-bottom: 3px; }
+    .result-name { font-size: 13px; font-weight: 500; margin-bottom: 8px; line-height: 1.3; }
+    .result-footer { display: flex; align-items: center; justify-content: space-between; }
+    .result-price { font-size: 14px; font-weight: 700; }
+
+    /* HIGHLIGHT MATCH */
+    mark { background: #FEF9C3; color: #1F2937; border-radius: 2px; padding: 0 1px; }
+
+    /* ── EMPTY / LOADING ── */
+    .state-box { text-align: center; padding: 60px 24px; }
+    .state-box .material-symbols-outlined { font-size: 52px; color: #D1D5DB; display: block; margin-bottom: 14px; }
+    .state-box h3 { font-size: 17px; font-weight: 600; margin-bottom: 6px; }
+    .state-box p { font-size: 14px; color: #9CA3AF; line-height: 1.5; }
+
+    .skeleton-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; padding: 8px 20px; }
+    .skel { background: linear-gradient(90deg,#F3F4F6 25%,#E9EAEB 50%,#F3F4F6 75%); background-size: 200%; animation: shimmer 1.5s infinite; border-radius: 16px; }
+    .skel-card { height: 200px; }
+    @keyframes shimmer { to { background-position: -200% 0; } }
+
+    /* ── BOTTOM NAV ── */
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 100;
+      background: rgba(255,255,255,0.96); backdrop-filter: blur(12px);
+      border-top: 1px solid #E5E7EB;
+      display: flex; padding: 8px 20px 20px;
+      justify-content: space-around; max-width: 480px; margin: 0 auto;
+    }
+    .nav-item {
+      display: flex; flex-direction: column; align-items: center; gap: 2px;
+      text-decoration: none; color: #9CA3AF; font-size: 10px; font-weight: 500;
+      padding: 6px 12px; border-radius: 12px;
+      cursor: pointer; background: none; border: none; transition: color 0.2s;
+    }
+    .nav-item.active { color: #1F2937; }
+    .nav-item .material-symbols-outlined { font-size: 22px; }
+    .nav-item .cart-wrap { position: relative; }
+    .cart-badge {
+      position: absolute; top: -4px; right: -6px;
+      width: 16px; height: 16px; background: #1F2937;
+      border-radius: 50%; font-size: 9px; font-weight: 700;
+      color: white; display: none; align-items: center; justify-content: center;
+    }
+    .cart-badge.visible { display: flex; }
+
+    /* TOAST */
+    .toast {
+      position: fixed; bottom: 90px; left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #1F2937; color: white; padding: 11px 22px;
+      border-radius: 9999px; font-size: 13px; font-weight: 500;
+      opacity: 0; transition: all 0.3s ease; z-index: 200;
+      white-space: nowrap; pointer-events: none;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+
+<!-- SEARCH HEADER -->
+<div class="search-header" style="display:flex;align-items:center;gap:8px">
+  <div class="search-bar" style="flex:1">
+    <span class="material-symbols-outlined search-icon">search</span>
+    <input type="search" id="searchInput" placeholder="Search products, categories…" autocomplete="off" autocorrect="off" spellcheck="false"/>
+    <button class="clear-btn" id="clearBtn" onclick="clearSearch()">
+      <span class="material-symbols-outlined" style="font-size:20px">close</span>
+    </button>
+  </div>
+</div>
+
+<!-- FILTER ROW -->
+<div class="filter-row" id="filterRow">
+  <div class="sort-wrap">
+    <button class="filter-chip" id="sortChip" onclick="toggleSort()">
+      <span class="material-symbols-outlined">sort</span> Sort
+    </button>
+    <div class="sort-dropdown" id="sortDropdown">
+      <div class="sort-option active" data-sort="newest" onclick="setSort('newest', 'Newest')">
+        Newest First <span class="material-symbols-outlined">check</span>
+      </div>
+      <div class="sort-option" data-sort="price_asc" onclick="setSort('price_asc', 'Price: Low → High')">
+        Price: Low → High
+      </div>
+      <div class="sort-option" data-sort="price_desc" onclick="setSort('price_desc', 'Price: High → Low')">
+        Price: High → Low
+      </div>
+      <div class="sort-option" data-sort="name_asc" onclick="setSort('name_asc', 'Name A–Z')">
+        Name A–Z
+      </div>
+    </div>
+  </div>
+  <!-- Category filter chips populated by JS -->
+  <button class="filter-chip active" data-cat="all" onclick="setCategoryFilter('all', this)">All</button>
+</div>
+
+<!-- MAIN -->
+<main>
+
+  <!-- DISCOVERY STATE (shown when no search query) -->
+  <div id="discoverySection">
+    <!-- Popular Searches -->
+    <div class="discovery-section">
+      <div class="section-header">
+        <span class="section-title">Popular Searches</span>
+      </div>
+      <div class="popular-scroll" id="popularScroll">
+        <!-- Populated from real categories + common terms -->
+      </div>
+    </div>
+
+    <!-- Browse by Category -->
+    <div class="discovery-section">
+      <div class="section-header">
+        <span class="section-title">Browse Categories</span>
+      </div>
+      <div class="category-grid" id="categoryIconGrid">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+
+    <!-- Trending Now -->
+    <div class="discovery-section">
+      <div class="section-header">
+        <span class="section-title">Trending Now</span>
+        <a href="../index.html" style="font-size:13px;color:#6B8E8E;font-weight:500;text-decoration:none">View All</a>
+      </div>
+      <div class="trending-grid" id="trendingGrid">
+        <!-- Skeleton -->
+        <div class="skel skel-card"></div>
+        <div class="skel skel-card"></div>
+        <div class="skel skel-card"></div>
+        <div class="skel skel-card"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESULTS STATE (shown when query is active) -->
+  <div id="resultsSection">
+    <div class="results-meta">
+      <span class="results-count" id="resultsCount"></span>
+    </div>
+    <div id="resultsContainer"></div>
+  </div>
+
+</main>
+
+<!-- BOTTOM NAV -->
+<button class="back-to-top" id="backToTop" onclick="window.scrollTo({top:0,behavior:'smooth'})" title="Back to top">
+  <span class="material-symbols-outlined" style="font-size:20px">arrow_upward</span>
+</button>
+<nav class="bottom-nav">
+  <button class="nav-item" onclick="window.location.href='../index.html'">
+    <span class="material-symbols-outlined">home</span>
+    Home
+  </button>
+  <button class="nav-item active">
+    <span class="material-symbols-outlined">search</span>
+    Search
+  </button>
+  <button class="nav-item" onclick="window.location.href='cart.html'">
+    <div class="cart-wrap">
+      <span class="material-symbols-outlined">shopping_bag</span>
+      <span class="cart-badge" id="cartBadge">0</span>
+    </div>
+    Cart
+  </button>
+  <button class="nav-item" onclick="window.location.href='profile.html'">
+    <span class="material-symbols-outlined">person</span>
+    Profile
+  </button>
+</nav>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+  const { createClient } = supabase;
+  const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  // ── STATE ──────────────────────────────────────────────
+  let allProducts = [];
+  let currentQuery = '';
+  let currentCategory = 'all';
+  let currentSort = 'newest';
+  let searchTimer = null;
+
+  // Icon map for categories
+  const CATEGORY_ICONS = {
+    'Living':   'chair',
+    'Bedroom':  'bed',
+    'Kitchen':  'soup_kitchen',
+    'Garden':   'yard',
+    'Bath':     'bathtub',
+    'Office':   'desk',
+    'Lighting': 'light',
+    'Outdoor':  'park',
+    'Fashion':  'checkroom',
+    'default':  'category'
+  };
+
+  // Popular search suggestions
+  const POPULAR_TERMS = ['Vase', 'Candle', 'Linen', 'Planter', 'Wooden', 'Ceramic', 'Organic'];
+
+  // ── CART ──────────────────────────────────────────────
+  function getCart() {
+    try { return JSON.parse(localStorage.getItem('fd_market_cart')) || []; } catch { return []; }
+  }
+  function saveCart(c) { localStorage.setItem('fd_market_cart', JSON.stringify(c)); }
+  function getCartCount() { return getCart().reduce((s, i) => s + i.quantity, 0); }
+  function addToCart(product, e) {
+    if (e) { e.preventDefault(); e.stopPropagation(); }
+    const cart = getCart();
+    const existing = cart.find(i => i.id === product.id);
+    if (existing) {
+      existing.quantity = Math.min(existing.quantity + 1, product.stock);
+    } else {
+      cart.push({ ...product, quantity: 1 });
+    }
+    saveCart(cart);
+    updateCartBadge();
+    showToast(`"${product.name}" added to cart`);
+  }
+  function updateCartBadge() {
+    const n = getCartCount();
+    const el = document.getElementById('cartBadge');
+    el.textContent = n;
+    el.classList.toggle('visible', n > 0);
+  }
+
+  // ── TOAST ─────────────────────────────────────────────
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('show');
+    clearTimeout(window._tt);
+    window._tt = setTimeout(() => t.classList.remove('show'), 2400);
+  }
+
+  // ── INIT ──────────────────────────────────────────────
+  async function init() {
+    updateCartBadge();
+    const { data, error } = await db.from('products').select('*').order('created_at', { ascending: false });
+    if (error) { console.error(error); return; }
+    allProducts = data || [];
+    buildFilterChips();
+    buildDiscovery();
+
+    // Handle URL param ?q=
+    const urlQ = new URLSearchParams(window.location.search).get('q');
+    if (urlQ) {
+      document.getElementById('searchInput').value = urlQ;
+      handleSearchInput(urlQ);
+    }
+  }
+
+  // ── BUILD DISCOVERY ────────────────────────────────────
+  function buildDiscovery() {
+    const categories = [...new Set(allProducts.map(p => p.category))].sort();
+
+    // Popular search chips — real categories + preset terms that match products
+    const popular = [...categories, ...POPULAR_TERMS.filter(t =>
+      allProducts.some(p => p.name.toLowerCase().includes(t.toLowerCase()))
+    )].slice(0, 8);
+
+    document.getElementById('popularScroll').innerHTML = popular.map(term => `
+      <button class="popular-chip" onclick="setQuery('${term}')">${term}</button>
+    `).join('');
+
+    // Category icon grid
+    document.getElementById('categoryIconGrid').innerHTML = categories.slice(0, 8).map(cat => `
+      <div class="category-icon-item" onclick="setCategoryFilter('${cat}', null); setQuery('')">
+        <div class="category-icon-box">
+          <span class="material-symbols-outlined">${CATEGORY_ICONS[cat] || CATEGORY_ICONS.default}</span>
+        </div>
+        <span class="category-icon-label">${cat}</span>
+      </div>
+    `).join('');
+
+    // Trending grid — first 6 products
+    const trending = allProducts.slice(0, 6);
+    document.getElementById('trendingGrid').innerHTML = trending.map(p => `
+      <a class="trending-card" href="product.html?id=${p.id}">
+        <div class="trending-img-wrap">
+          <img src="${p.image_url || 'https://placehold.co/400x500/F3F4F6/9CA3AF?text=FD'}"
+               alt="${p.name}" loading="lazy"
+               onerror="this.src='https://placehold.co/400x500/F3F4F6/9CA3AF?text=FD'"/>
+          <button class="wishlist-btn" onclick="event.preventDefault();event.stopPropagation();this.classList.toggle('active');showToast(this.classList.contains('active')?'Added to wishlist ❤️':'Removed from wishlist')">
+            <span class="material-symbols-outlined" style="font-size:16px">favorite</span>
+          </button>
+        </div>
+        <div class="trending-info">
+          <div class="trending-name">${p.name}</div>
+          <div class="trending-cat">${p.category}</div>
+          <div class="trending-footer">
+            <span class="trending-price">$${parseFloat(p.price).toFixed(2)}</span>
+            <button class="add-mini" onclick="addToCart(${JSON.stringify(p).replace(/"/g, '&quot;')}, event)" title="Add to cart">+</button>
+          </div>
+        </div>
+      </a>
+    `).join('');
+  }
+
+  // ── FILTER CHIPS ───────────────────────────────────────
+  function buildFilterChips() {
+    const categories = [...new Set(allProducts.map(p => p.category))].sort();
+    const row = document.getElementById('filterRow');
+    // Remove existing category chips (keep sort chip + "All")
+    row.querySelectorAll('[data-cat]').forEach(el => el.remove());
+    categories.forEach(cat => {
+      const btn = document.createElement('button');
+      btn.className = 'filter-chip';
+      btn.dataset.cat = cat;
+      btn.textContent = cat;
+      btn.onclick = () => setCategoryFilter(cat, btn);
+      row.appendChild(btn);
+    });
+  }
+
+  // ── SORT ───────────────────────────────────────────────
+  function toggleSort() {
+    document.getElementById('sortDropdown').classList.toggle('open');
+  }
+  document.addEventListener('click', e => {
+    if (!e.target.closest('.sort-wrap')) {
+      document.getElementById('sortDropdown').classList.remove('open');
+    }
+  });
+  function setSort(value, label) {
+    currentSort = value;
+    document.querySelectorAll('.sort-option').forEach(o => {
+      o.classList.toggle('active', o.dataset.sort === value);
+      o.innerHTML = o.dataset.sort === value
+        ? `${o.textContent.replace('check','').trim()} <span class="material-symbols-outlined">check</span>`
+        : o.textContent.replace('check','').trim();
+    });
+    document.getElementById('sortChip').innerHTML = `<span class="material-symbols-outlined">sort</span> ${label}`;
+    document.getElementById('sortChip').classList.add('active');
+    document.getElementById('sortDropdown').classList.remove('open');
+    if (currentQuery) runSearch();
+  }
+
+  // ── CATEGORY FILTER ────────────────────────────────────
+  function setCategoryFilter(cat, btn) {
+    currentCategory = cat;
+    document.querySelectorAll('[data-cat]').forEach(b => b.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    else {
+      // Activate from category icon grid — find chip
+      const chip = document.querySelector(`[data-cat="${cat}"]`);
+      if (chip) chip.classList.add('active');
+    }
+    if (currentQuery) runSearch();
+    else if (cat !== 'all') {
+      // Show filtered discovery results without text query
+      setQuery(cat);
+    }
+  }
+
+  // ── SEARCH INPUT HANDLER ───────────────────────────────
+  document.getElementById('searchInput').addEventListener('input', e => {
+    clearTimeout(searchTimer);
+    const val = e.target.value;
+    document.getElementById('clearBtn').classList.toggle('visible', val.length > 0);
+    searchTimer = setTimeout(() => handleSearchInput(val), 280);
+  });
+
+  function setQuery(term) {
+    document.getElementById('searchInput').value = term;
+    document.getElementById('clearBtn').classList.add('visible');
+    handleSearchInput(term);
+    document.getElementById('searchInput').focus();
+  }
+
+  function clearSearch() {
+    document.getElementById('searchInput').value = '';
+    document.getElementById('clearBtn').classList.remove('visible');
+    handleSearchInput('');
+  }
+
+  function handleSearchInput(q) {
+    currentQuery = q.trim();
+    // Persist query to URL without page reload
+    const url = new URL(window.location);
+    if (currentQuery) url.searchParams.set('q', currentQuery);
+    else url.searchParams.delete('q');
+    window.history.replaceState({}, '', url);
+    if (!currentQuery) {
+      document.getElementById('discoverySection').style.display = '';
+      document.getElementById('resultsSection').style.display = 'none';
+      return;
+    }
+    document.getElementById('discoverySection').style.display = 'none';
+    document.getElementById('resultsSection').style.display = '';
+    runSearch();
+  }
+
+  // ── SEARCH LOGIC ──────────────────────────────────────
+  function runSearch() {
+    const q = currentQuery.toLowerCase();
+
+    // Filter
+    let results = allProducts.filter(p => {
+      const matchesQuery = !q ||
+        p.name.toLowerCase().includes(q) ||
+        p.category.toLowerCase().includes(q) ||
+        (p.description || '').toLowerCase().includes(q);
+      const matchesCat = currentCategory === 'all' || p.category === currentCategory;
+      return matchesQuery && matchesCat;
+    });
+
+    // Sort
+    switch (currentSort) {
+      case 'price_asc':  results.sort((a,b) => a.price - b.price); break;
+      case 'price_desc': results.sort((a,b) => b.price - a.price); break;
+      case 'name_asc':   results.sort((a,b) => a.name.localeCompare(b.name)); break;
+      default:           results.sort((a,b) => new Date(b.created_at) - new Date(a.created_at));
+    }
+
+    renderResults(results, q);
+  }
+
+  // ── RENDER RESULTS ─────────────────────────────────────
+  function renderResults(results, q) {
+    const countEl = document.getElementById('resultsCount');
+    const container = document.getElementById('resultsContainer');
+
+    if (!allProducts.length) {
+      countEl.innerHTML = '';
+      container.innerHTML = `<div class="state-box">
+        <span class="material-symbols-outlined">wifi_off</span>
+        <h3>Could not load products</h3>
+        <p>Check your Supabase connection in js/config.js</p>
+      </div>`;
+      return;
+    }
+
+    countEl.innerHTML = results.length
+      ? `<strong>${results.length}</strong> result${results.length !== 1 ? 's' : ''} for "<strong>${q}</strong>"`
+      : '';
+
+    if (!results.length) {
+      container.innerHTML = `<div class="state-box">
+        <span class="material-symbols-outlined">search_off</span>
+        <h3>No results found</h3>
+        <p>Try a different keyword or browse categories below.</p>
+      </div>`;
+      return;
+    }
+
+    // Highlight matching text
+    function highlight(text, query) {
+      if (!query) return text;
+      const regex = new RegExp(`(${query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
+      return text.replace(regex, '<mark>$1</mark>');
+    }
+
+    const grid = document.createElement('div');
+    grid.className = 'results-grid';
+    grid.style.setProperty('--delay', '0');
+
+    results.forEach((p, i) => {
+      const card = document.createElement('a');
+      card.className = 'result-card';
+      card.href = `product.html?id=${p.id}`;
+      card.style.animationDelay = `${Math.min(i * 40, 300)}ms`;
+      card.innerHTML = `
+        <div class="result-img-wrap">
+          <img src="${p.image_url || 'https://placehold.co/400x400/F3F4F6/9CA3AF?text=FD'}"
+               alt="${p.name}" loading="lazy"
+               onerror="this.src='https://placehold.co/400x400/F3F4F6/9CA3AF?text=FD'"/>
+        </div>
+        <div class="result-info">
+          <div class="result-cat">${highlight(p.category, currentQuery)}</div>
+          <div class="result-name">${highlight(p.name, currentQuery)}</div>
+          <div class="result-footer">
+            <span class="result-price">$${parseFloat(p.price).toFixed(2)}</span>
+            <button class="add-mini" title="Add to cart">+</button>
+          </div>
+        </div>`;
+      card.querySelector('.add-mini').addEventListener('click', e => addToCart(p, e));
+      grid.appendChild(card);
+    });
+
+    container.innerHTML = '';
+    container.appendChild(grid);
+  }
+
+  init();
+</script>
+</body>
+</html>
